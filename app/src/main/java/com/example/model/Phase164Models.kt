@@ -5,10 +5,11 @@ import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import com.example.ui.theme.AccentMood
+import com.example.ui.theme.AppThemeId
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Phase 1.6.4 — Anti-Lag Leaf Clock Tick Stream, 3D Flip-Clock Themes,
-// Structured Settings, Authentic YPT Group Study & Materialized Daily Planner
+// Phase 1.6.4 + 1.7.0 — Anti-Lag Leaf Clock Tick Stream, All 6 Clock Themes,
+// Branched Settings, Once-Daily Gate, Node-Timeline Planner & AI Edit Proposals
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -60,97 +61,135 @@ data class ClockThemePalette(
     val accentColor: Color,
 )
 
+/**
+ * All 6 Clock Themes from ClockThemes.pdf + Update.pdf + Attached References:
+ * - Paired automatically when changing Workspace Theme (user can override anytime in Settings -> Clock Theme).
+ */
 enum class ClockThemeId(
     val id: String,
     val label: String,
     val subtitle: String,
+    val pairedThemeLabel: String,
     val palette: ClockThemePalette,
 ) {
-    OBSIDIAN_FLIP(
-        id = "obsidian_flip",
-        label = "Obsidian Flip",
-        subtitle = "Matte carbon split-flaps & brushed steel crease",
+    GROK_BOT_ORB(
+        id = "grok_bot_orb",
+        label = "Grok Bot Orb",
+        subtitle = "Obsidian glow backdrop & expressive animated Grok Bot character",
+        pairedThemeLabel = "Grok Black",
         palette = ClockThemePalette(
-            housingBackground = Color(0xFF0B0C0F),
-            housingBorder = Color(0xFF252830),
-            topHalfSurface = Color(0xFF191B20),
-            bottomHalfSurface = Color(0xFF13151A),
-            tileBorder = Color(0xFF2B2F38),
-            creaseLine = Color(0xFF060709),
-            hingeNotch = Color(0xFF3A3F4B),
-            digitInk = Color(0xFFF4F5F7),
-            subLabelInk = Color(0xFF9AA1AE),
-            accentColor = Color(0xFF7DD3FC),
+            housingBackground = Color(0xFF07070A),
+            housingBorder = Color(0xFF262630),
+            topHalfSurface = Color(0xFF15151C),
+            bottomHalfSurface = Color(0xFF101016),
+            tileBorder = Color(0xFF2C2C38),
+            creaseLine = Color(0xFF050507),
+            hingeNotch = Color(0xFF424252),
+            digitInk = Color(0xFFF8F9FA),
+            subLabelInk = Color(0xFF9EA0B0),
+            accentColor = Color(0xFFE4E6F2),
         ),
     ),
-    WARM_TERRACOTTA_FLIP(
-        id = "warm_terracotta_flip",
-        label = "Warm Terracotta Flip",
-        subtitle = "Espresso mechanical tiles & warm clay accent",
+    TWILIGHT_SANCTUARY_ANALOG(
+        id = "twilight_sanctuary_analog",
+        label = "Sanctuary Analog",
+        subtitle = "Soft warm ivory analog chronometer dial & coral Begin Flow pill",
+        pairedThemeLabel = "Claude Editorial",
         palette = ClockThemePalette(
-            housingBackground = Color(0xFF171311),
-            housingBorder = Color(0xFF3A2E28),
-            topHalfSurface = Color(0xFF261F1B),
-            bottomHalfSurface = Color(0xFF1F1916),
-            tileBorder = Color(0xFF47372F),
-            creaseLine = Color(0xFF100C0A),
-            hingeNotch = Color(0xFF6B4E3F),
-            digitInk = Color(0xFFFAF3EB),
-            subLabelInk = Color(0xFFC5B1A3),
-            accentColor = Color(0xFFD97757),
+            housingBackground = Color(0xFF141110),
+            housingBorder = Color(0xFF3A2D26),
+            topHalfSurface = Color(0xFFF3ECE6),
+            bottomHalfSurface = Color(0xFFEAE1DA),
+            tileBorder = Color(0xFF4A3A32),
+            creaseLine = Color(0xFF120F0E),
+            hingeNotch = Color(0xFF6B5347),
+            digitInk = Color(0xFFF8F2EA),
+            subLabelInk = Color(0xFFCBBBA9),
+            accentColor = Color(0xFFE8643B),
         ),
     ),
-    PAPER_IVORY_FLIP(
-        id = "paper_ivory_flip",
-        label = "Paper Ivory Flip",
-        subtitle = "Tactile ivory parchment cards & deep graphite ink",
+    WARM_CORAL_RING(
+        id = "warm_coral_ring",
+        label = "Coral Focus Ring",
+        subtitle = "Warm cream studio dial, radiant coral ring & scalloped dock",
+        pairedThemeLabel = "Paper Light",
         palette = ClockThemePalette(
-            housingBackground = Color(0xFFECE6DB),
-            housingBorder = Color(0xFFD1C8B9),
-            topHalfSurface = Color(0xFFFAF7F0),
-            bottomHalfSurface = Color(0xFFF1ECE1),
-            tileBorder = Color(0xFFD5CCB9),
-            creaseLine = Color(0xFFC4B9A5),
-            hingeNotch = Color(0xFFA89C87),
-            digitInk = Color(0xFF1C1A17),
-            subLabelInk = Color(0xFF635B50),
-            accentColor = Color(0xFFC85A32),
+            housingBackground = Color(0xFFFAF6F1),
+            housingBorder = Color(0xFFE4D8CA),
+            topHalfSurface = Color(0xFF231F20),
+            bottomHalfSurface = Color(0xFF1A1718),
+            tileBorder = Color(0xFFE4D8CA),
+            creaseLine = Color(0xFFE8643B),
+            hingeNotch = Color(0xFFD6532D),
+            digitInk = Color(0xFFFFFFFF),
+            subLabelInk = Color(0xFF7B6F66),
+            accentColor = Color(0xFFE8643B),
         ),
     ),
-    SLATE_STEEL_FLIP(
-        id = "slate_steel_flip",
-        label = "Slate Steel Flip",
-        subtitle = "Cool gunmetal anodized plates & glacier readout",
-        palette = ClockThemePalette(
-            housingBackground = Color(0xFF0F1622),
-            housingBorder = Color(0xFF28374E),
-            topHalfSurface = Color(0xFF1B273A),
-            bottomHalfSurface = Color(0xFF152030),
-            tileBorder = Color(0xFF314460),
-            creaseLine = Color(0xFF0A1019),
-            hingeNotch = Color(0xFF476082),
-            digitInk = Color(0xFFEAF2FA),
-            subLabelInk = Color(0xFF94ABC4),
-            accentColor = Color(0xFF38BDF8),
-        ),
-    ),
-    AMOLED_PURE_FLIP(
-        id = "amoled_pure_flip",
-        label = "AMOLED Pure Flip",
-        subtitle = "True #000000 zero-glow tiles & crisp white numerals",
+    CLASSIC_SPLIT_FLIP(
+        id = "classic_split_flip",
+        label = "Classic 3D Flip",
+        subtitle = "Matte charcoal split-flaps, razor-thin crease & true 3D flip",
+        pairedThemeLabel = "Slate",
         palette = ClockThemePalette(
             housingBackground = Color(0xFF000000),
-            housingBorder = Color(0xFF1E1E22),
-            topHalfSurface = Color(0xFF0C0C0E),
-            bottomHalfSurface = Color(0xFF050507),
-            tileBorder = Color(0xFF242429),
+            housingBorder = Color(0xFF222429),
+            topHalfSurface = Color(0xFF1D1D20),
+            bottomHalfSurface = Color(0xFF1A1A1D),
+            tileBorder = Color(0xFF2B2C32),
             creaseLine = Color(0xFF000000),
-            hingeNotch = Color(0xFF383840),
-            digitInk = Color(0xFFFFFFFF),
-            subLabelInk = Color(0xFF8E8E96),
-            accentColor = Color(0xFFE4E4E7),
+            hingeNotch = Color(0xFF3A3C44),
+            digitInk = Color(0xFFDCDDE2),
+            subLabelInk = Color(0xFF8C8E98),
+            accentColor = Color(0xFF7CC4FA),
+        ),
+    ),
+    AMOLED_ZEN_HALO(
+        id = "amoled_zen_halo",
+        label = "AMOLED Zen Halo",
+        subtitle = "Pure dark dot-grid canvas & luminous segmented rose-violet halo",
+        pairedThemeLabel = "Nebula",
+        palette = ClockThemePalette(
+            housingBackground = Color(0xFF040308),
+            housingBorder = Color(0xFF281D3D),
+            topHalfSurface = Color(0xFF140F22),
+            bottomHalfSurface = Color(0xFF0E0A1A),
+            tileBorder = Color(0xFF342450),
+            creaseLine = Color(0xFF05030A),
+            hingeNotch = Color(0xFF5A3F87),
+            digitInk = Color(0xFFF6F2FF),
+            subLabelInk = Color(0xFFA794CC),
+            accentColor = Color(0xFFE8799B),
+        ),
+    ),
+    HARDWARE_RADIO_U2(
+        id = "hardware_radio_u2",
+        label = "Radio Tube U2",
+        subtitle = "Matte MINICOMP U2 hardware chassis, amber VU needle & rotary dials",
+        pairedThemeLabel = "Home Signature",
+        palette = ClockThemePalette(
+            housingBackground = Color(0xFFDADDE1),
+            housingBorder = Color(0xFFB5BAC2),
+            topHalfSurface = Color(0xFF1C130C),
+            bottomHalfSurface = Color(0xFF130B06),
+            tileBorder = Color(0xFF9EA5AF),
+            creaseLine = Color(0xFF2C180B),
+            hingeNotch = Color(0xFF8E95A0),
+            digitInk = Color(0xFFFFE7C2),
+            subLabelInk = Color(0xFF474C54),
+            accentColor = Color(0xFFFF661A),
         ),
     );
+
+    companion object {
+        fun defaultForAppTheme(theme: AppThemeId): ClockThemeId = when (theme) {
+            AppThemeId.GROK_BLACK -> GROK_BOT_ORB
+            AppThemeId.CLAUDE_EDITORIAL -> TWILIGHT_SANCTUARY_ANALOG
+            AppThemeId.PAPER_LIGHT -> WARM_CORAL_RING
+            AppThemeId.SLATE -> CLASSIC_SPLIT_FLIP
+            AppThemeId.NEBULA -> AMOLED_ZEN_HALO
+        }
+    }
 }
 
 enum class MotionIntensity(
@@ -180,9 +219,37 @@ enum class SubjectIndicatorStyle(val label: String, val subtitle: String) {
     MINIMAL_DOT("Minimal Dot", "Quiet 6dp mineral dot only"),
 }
 
+/**
+ * 1.7.0 Branched Settings Directory Routes (Update.pdf p. 4).
+ */
+enum class SettingsCategoryRoute(
+    val title: String,
+    val subtitle: String,
+) {
+    APPEARANCE("Appearance", "5 XML workspace themes, 3D depth, accents & motion"),
+    CLOCK_THEME("Clock Theme", "All 6 live clock instruments & auto theme-pairing"),
+    LAYOUT_BEHAVIOUR("Layout Behaviour", "16:9 landscape rail, 9:16 floating pill dock & density"),
+    STUDY_TIMER("Study & Timer", "Focus/break defaults, auto-log & subject indicators"),
+    PLANNER_RAG("Planner & RAG", "AI Daily Planner governance, edit cap & simulated RAGs"),
+    DATA_APP_INFO("Data & App Info", "Replay daily check-in, reset demo state & build 1.7.0"),
+}
+
+/**
+ * 1.7.0 Strict Once-Daily Opening Gate progression (Update.pdf p. 1).
+ */
+enum class OnceDailyGateStage {
+    /** Locked until both Today's Revision and Today's Flashcards are completed today. */
+    GATE_LOCKED,
+    /** Celebratory animated improvements summary shown immediately after completing both. */
+    IMPROVEMENTS_SUMMARY,
+    /** Unlocked for the rest of today — full Real Home & workspace accessible. */
+    UNLOCKED_TODAY,
+}
+
 @Immutable
 data class AppSettingsPreferences(
-    val clockTheme: ClockThemeId = ClockThemeId.OBSIDIAN_FLIP,
+    val clockTheme: ClockThemeId = ClockThemeId.GROK_BOT_ORB,
+    val autoPairClockWithTheme: Boolean = true,
     val motionIntensity: MotionIntensity = MotionIntensity.CRISP,
     val layoutDensity: LayoutDensityMode = LayoutDensityMode.ADAPTIVE_AUTO,
     val defaultFocusMinutes: Int = 50,
@@ -191,10 +258,11 @@ data class AppSettingsPreferences(
     val subjectIndicatorStyle: SubjectIndicatorStyle = SubjectIndicatorStyle.DOT_PILL,
     val manualTaskEditCap: Int = 3,
     val showResetDemoConfirmDialog: Boolean = false,
+    val activeSettingsRoute: SettingsCategoryRoute? = null,
 )
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Home Rectangular Clock Cascading Tag Picker (Batch -> Subject -> Chapter -> Lecture)
+// Home Clock Cascading Tag Picker (Batch -> Subject -> Chapter -> Lecture)
 // ─────────────────────────────────────────────────────────────────────────────
 
 @Immutable
@@ -238,7 +306,7 @@ data class YptAllowedApp(
 )
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Materialized Daily Planner — Heatmap, Appeals, 3-Edit Tasks & Zero-Context AI Drawer
+// Materialized Daily Planner — Heatmap, Appeals, 3-Edit Tasks & AI Proposals
 // ─────────────────────────────────────────────────────────────────────────────
 
 @Immutable
@@ -286,10 +354,29 @@ data class PlannerUserTask(
     val editCount: Int = 0,
 )
 
+enum class PlannerAiProposalStatus {
+    PENDING,
+    ACCEPTED,
+    REJECTED,
+}
+
+@Immutable
+data class PlannerAiScheduleProposal(
+    val id: String,
+    val targetBlockId: String? = null,
+    val summaryTitle: String,
+    val proposedTimeWindow: String,
+    val proposedDurationMinutes: Int,
+    val proposedSubject: String,
+    val rationale: String,
+    val status: PlannerAiProposalStatus = PlannerAiProposalStatus.PENDING,
+)
+
 @Immutable
 data class PlannerAiSideMessage(
     val id: String,
     val isUser: Boolean,
     val text: String,
     val tagLabel: String,
+    val proposal: PlannerAiScheduleProposal? = null,
 )

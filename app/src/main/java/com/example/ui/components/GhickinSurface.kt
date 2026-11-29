@@ -1,15 +1,10 @@
 package com.example.ui.components
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,12 +18,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -40,13 +35,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.theme.AppThemeId
 import com.example.ui.theme.GhickinTokens
 import com.example.ui.theme.MonoBadgeStyle
-import com.example.ui.theme.SpaceGroteskFamily
 
 /**
- * Matte obsidian architectural card with crisp 1dp anodized hairline border.
- * Achieves refined visual elevation without neon glow or cyberpunk bloom.
+ * 1.7.0 Theme-Aware 3D Depth Card:
+ * Renders layered tactile elevation (subtle specular top bevel + grounded bottom depth rim)
+ * cached with drawWithCache for smooth 60fps scrolling across all 5 workspace themes.
  */
 @Composable
 fun ObsidianCard(
@@ -56,32 +52,25 @@ fun ObsidianCard(
     surfaceWashColor: Color = Color.Transparent,
     cornerRadius: Dp = 20.dp,
     contentPadding: PaddingValues = PaddingValues(18.dp),
+    elevationDp: Dp = 6.dp,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val tokens = GhickinTokens.colors
     val shape: Shape = RoundedCornerShape(cornerRadius)
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val isHovered by interactionSource.collectIsHoveredAsState()
-
-    val baseEdge = accentEdgeColor ?: tokens.hairlineRest
-    val activeEdge = when {
-        isPressed -> (accentEdgeColor ?: MaterialTheme.colorScheme.primary).copy(alpha = 0.42f)
-        isHovered -> (accentEdgeColor ?: tokens.hairlineSpecularTop).copy(alpha = 0.28f)
-        else -> baseEdge
+    val topEdge = accentEdgeColor ?: tokens.hairlineSpecularTop
+    val bottomEdge = tokens.hairlineSubtle
+    val ambientShadow = when (tokens.activeTheme) {
+        AppThemeId.PAPER_LIGHT -> Color(0x1C111214)
+        AppThemeId.NEBULA -> Color(0x552E1065)
+        else -> Color(0x66000000)
     }
-    val animatedEdge by animateColorAsState(
-        targetValue = activeEdge,
-        animationSpec = spring(stiffness = 450f),
-        label = "cardEdgeColor",
-    )
 
+    val interactionSource = remember { MutableInteractionSource() }
     val interactiveModifier = if (onClick != null) {
         Modifier
             .tactileScale(interactionSource)
             .clip(shape)
-            .hoverable(interactionSource)
             .clickable(
                 interactionSource = interactionSource,
                 indication = ripple(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
@@ -94,33 +83,49 @@ fun ObsidianCard(
 
     Box(
         modifier = modifier
+            .shadow(
+                elevation = elevationDp,
+                shape = shape,
+                ambientColor = ambientShadow,
+                spotColor = ambientShadow,
+            )
             .then(interactiveModifier)
             .background(containerColor, shape)
-            .drawBehind {
-                if (surfaceWashColor != Color.Transparent) {
+            .drawWithCache {
+                val radiusPx = cornerRadius.toPx()
+                val cr = CornerRadius(radiusPx, radiusPx)
+                val bevelBrush = Brush.verticalGradient(
+                    colors = listOf(
+                        if (tokens.isLightTheme) Color.White.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.055f),
+                        Color.Transparent,
+                        if (tokens.isLightTheme) Color.Black.copy(alpha = 0.03f) else Color.Black.copy(alpha = 0.18f),
+                    ),
+                )
+                val borderBrush = Brush.verticalGradient(
+                    colors = listOf(topEdge, bottomEdge),
+                )
+                val washBrush = if (surfaceWashColor != Color.Transparent) {
+                    Brush.linearGradient(
+                        colors = listOf(surfaceWashColor, Color.Transparent),
+                        start = Offset.Zero,
+                        end = Offset(size.width * 0.72f, size.height * 0.85f),
+                    )
+                } else {
+                    null
+                }
+                val strokeWidth = 1.dp.toPx()
+
+                onDrawBehind {
+                    drawRoundRect(brush = bevelBrush, cornerRadius = cr)
+                    if (washBrush != null) {
+                        drawRoundRect(brush = washBrush, cornerRadius = cr)
+                    }
                     drawRoundRect(
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                surfaceWashColor,
-                                Color.Transparent,
-                            ),
-                            start = Offset(0f, 0f),
-                            end = Offset(size.width * 0.72f, size.height * 0.85f),
-                        ),
-                        cornerRadius = CornerRadius(cornerRadius.toPx(), cornerRadius.toPx()),
+                        brush = borderBrush,
+                        cornerRadius = cr,
+                        style = Stroke(width = strokeWidth),
                     )
                 }
-                // Crisp anodized top-lit 1dp hairline border
-                drawRoundRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            animatedEdge,
-                            tokens.hairlineSubtle,
-                        ),
-                    ),
-                    cornerRadius = CornerRadius(cornerRadius.toPx(), cornerRadius.toPx()),
-                    style = Stroke(width = 1.dp.toPx()),
-                )
             }
             .padding(contentPadding),
         content = content,
@@ -199,7 +204,7 @@ fun GhickinMonogramMark(
                 width = 1.dp,
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        accent.copy(alpha = 0.45f),
+                        accent.copy(alpha = 0.55f),
                         tokens.hairlineRest,
                     ),
                 ),

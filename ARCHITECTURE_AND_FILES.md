@@ -9,15 +9,15 @@
 **GHICKIN** is a native Android study, active-recall, and focus workspace built with **Kotlin** and **Jetpack Compose (Material 3)**. It is engineered for distraction-free daily learning across both **16:9 landscape** (tablets, foldables, horizontal study stands) and **9:16 portrait** (phones and vertical tablets) form factors.
 
 ### Architectural Pillars
-- **Single-Activity MVVM + Anti-Lag Isolated Leaf Tick Stream:** `MainActivity` hosts `WorkspaceViewModel`, which exposes `StateFlow<WorkspaceUiState>` for structural UI state plus a dedicated `StateFlow<LiveClockTick>` (`clockTick`) observed ONLY by leaf clock composables (`FlipClockReadoutLeaf`, `LiveClockTickTextLeaf`, `YptLiveMemberClockLeaf`, `AutoTimerPillReadoutLeaf`) so root layouts, NavRail, and sibling cards never recompose on 1-second timer ticks.
-- **Modular 4-Theme XML + 5 Flip-Clock Theme Architecture:** Every workspace theme lives in its own dedicated XML color resource file (`theme_grok_black.xml`, `theme_claude_editorial.xml`, `theme_paper_light.xml`, `theme_slate.xml`) paired with bundled local typography, theme-matched Home artwork, and 5 selectable physical 3D split-flap Clock Themes (*Obsidian Flip*, *Warm Terracotta Flip*, *Paper Ivory Flip*, *Slate Steel Flip*, *AMOLED Pure Flip*).
-- **Dual-Orientation Layout System (`16:9` + `9:16`):** Separate orientation-qualified dimension XMLs (`values-land/dimens_screen.xml` and `values-port/dimens_screen.xml`) work alongside `BoxWithConstraints` (`maxWidth > maxHeight`) to switch cleanly between a left `GhickinNavRail` + multi-column workspace in landscape and a `GhickinBottomNavBar` + full-width single-column stack in portrait.
+- **Single-Activity MVVM + Anti-Lag Isolated Leaf Tick Stream & GPU-Cached Backdrop:** `MainActivity` hosts `WorkspaceViewModel`, which exposes `StateFlow<WorkspaceUiState>` for structural UI state plus a dedicated `StateFlow<LiveClockTick>` (`clockTick`) observed ONLY by leaf clock composables (`ClockThemeStageLeaf`, `FlipClockReadoutLeaf`, `LiveClockTickTextLeaf`, `YptLiveMemberClockLeaf`, `AutoTimerPillReadoutLeaf`). `AmbientMineralBackdrop` uses `drawWithCache` with zero continuous 60fps animations to eliminate frame drops.
+- **Modular 5-Theme XML + 6 Live Clock Theme Architecture:** Every workspace theme lives in its own dedicated XML color resource file (`theme_grok_black.xml`, `theme_claude_editorial.xml`, `theme_paper_light.xml`, `theme_slate.xml`, `theme_nebula.xml`) with subtle 3D bevel depth, paired automatically (and overridably in *Settings → Clock Theme*) with 6 signature Clock Themes (*Grok Bot Orb*, *Sanctuary Analog*, *Coral Focus Ring*, *Classic 3D Flip*, *AMOLED Zen Halo*, and *Radio Tube U2*).
+- **Dual-Orientation Layout System (`16:9` + `9:16`):** Separate orientation-qualified dimension XMLs (`values-land/dimens_screen.xml` and `values-port/dimens_screen.xml`) work alongside `BoxWithConstraints` (`maxWidth > maxHeight`) to switch cleanly between a left `GhickinNavRail` + multi-column workspace in landscape and an elevated **Floating Rounded Pill Dock** (`GhickinBottomNavBar`) overlaid cleanly in portrait (auto-hidden on Once-Daily Gate, Study Timer, Settings, and Exam Arena).
+- **Strict Once-Daily Opening Gate (`SharedPreferences`):** Persisted per calendar day (`yyyy-MM-dd`), collapsing all navigation chrome until BOTH Today's Revision and Today's Flashcards are finished, then showcasing the animated **Daily Improvements Summary** before unlocking Real Home (with a *"Replay Daily Check-In Gate"* control in *Settings → Data & App Info*).
 - **Private On-Device WebView Diagram Engine:** `PrivateDiagramStore` stores self-contained HTML/SVG/interactive-JS diagrams inside `context.filesDir/diagrams/` and renders them offline in `ImageCodeWebViewer` with pinch/button zoom, modal, and split-screen modes.
-- **Distraction-Free Full-Screen Focus Lock:** Opening Study Timer & YPT Group Study or launching Play from Home's Flip Clock collapses all navigation chrome; running a manual timer enforces a single-timer lock and restricts navigation strictly to Timer and Vault (with a persistent return banner in Vault).
 
 ---
 
-## 2. Implemented Features by Phase (Phases 1.1 – 1.6.4)
+## 2. Implemented Features by Phase (Phases 1.1 – 1.7.0)
 
 - **Phases 1.1 – 1.5 (Core Workspace Foundations):** Edge-to-edge workspace shell, subject accent moods (`Cyan`, `Violet`, `Emerald`, `Amber`), initial Batches & Syllabus hierarchy, Vault browser & mock PDF reader, Revision notes & conceptual diagrams, Flashcard flip decks & Mistake Bank, and initial Co-Plan / Tutor foundations.
 - **Phase 1.6.1 & Manual Multi-Theme / Dual-Layout Tweaks:**
@@ -40,6 +40,13 @@
   - **Home Screen Desk Clock & Plan Upgrades:** Modern rectangular Flip-Clock card (Play opens cascading `Batch → Subject → Chapter → Lecture` / Start Untagged picker and launches Full-Screen Flip Clock collapsing navigation until Stop) paired with an airy **Today's Plan & Tasks** card (next scheduled blocks, interactive task checkboxes, one-tap Open Planner).
   - **Zero-Ratio Smooth Split-Screen & Authentic YPT-Copy Group Study:** Eliminated all ratio text (`100:0`..`0:100`), replaced with a single **Split View** toggle + spring-snapping drag divider across 5 `SplitPosture` stops (`maxLines = 1, softWrap = false` guards against vertical letter wrapping), and overhauled Group Study into an authentic YPT-style desk matrix (room header, status icons, isolated live member clocks, tap-to-inspect silent boost dialog, and bottom **Allowed Apps** dock + editor).
   - **Materialized Daily Planner, 28% / Slide-Over Zero-Context AI Drawer, Appeal System & 3-Edit Tasks:** Materialized cards + **28-day Study & Task Completion Heatmap** + transparent Simulated RAG preview modal; 2-option view toggle (`Planner Only` vs `Planner + AI`) opening a **28% side panel** on landscape or **slide-over drawer** on portrait that resets to 0 turns on every open; AI-Only schedule blocks with **Appeal Modal** (*Approved & Updated* and *Declined* paths); Tasks section with **3-edit limit** automatically triggering **AI Intervention** (re-balancing tasks & locking manual edits until AI re-authorizes).
+- **Update 1.7.0 (Theme Upgrade + Nebula, Strict Once-Daily Gate, MINICOMP U2 Radio Watch, All 6 Clock Themes, Node-Timeline Planner, Branched Settings & 9:16 Floating Pill Dock):**
+  - **5 Modular XML Themes + GPU-Cached Anti-Lag Engine:** Upgraded all 4 themes (*Grok Black*, *Claude Editorial*, *Paper Light*, *Slate*) with 3D bevel surface depth and added 5th theme **Nebula** (`theme_nebula.xml`) with orbital AI glyph; eliminated backdrop 60fps redraw lag via `drawWithCache` and made split-screen divider dragging 1:1 immediate during touch.
+  - **Strict Once-Daily Opening Gate & Improvements Summary:** Full-screen gate persisted per day via `SharedPreferences` (`ghickin_daily_gate_prefs`) with collapsed nav chrome until both Today's Revision and Today's Flashcards complete, followed by the animated **Daily Improvements Summary** screen before entering Real Home.
+  - **Real Home + `MINICOMP U2` Hardware Radio Watch:** Auto-collapsing top Batch Stats card into a pinned ribbon on scroll, matte `MINICOMP U2` hardware radio watch (recessed amber VU screen, sweeping orange needle, rotary dials, Play tag picker, bezel `⚙` quick-settings modal), Revision/Flashcards quick pills tucked beneath the watch, and Interactive Home Planner Card with corner Plan/Tasks switcher.
+  - **All 6 Live Clock Themes & Fixed True 3D Flip Clock:** Theme-paired automatically (overridable in *Settings → Clock Theme*): *Grok Bot Orb*, *Sanctuary Analog*, *Coral Focus Ring*, *Classic 3D Flip* (fixed doubled-digit bug via `requiredHeight` + true 3D top-fold/bottom-unfold flip animation), *AMOLED Zen Halo*, and *Radio Tube U2*.
+  - **Interactive Node-Timeline Daily Planner + AI `Edit` Proposals:** Expandable vertical timeline nodes (`X AM ○ ——`) revealing nested tasks & Appeal CTA; `Edit` drawer with GHICKIN AI logo and inline **Accept / Reject** AI Change Proposal cards mutating the live timeline.
+  - **Branched Multi-Page Settings & 9:16 Floating Rounded Pill Dock:** Clean 6-category Settings Directory navigating to dedicated sub-pages (*Appearance*, *Clock Theme*, *Layout Behaviour*, *Study & Timer*, *Planner & RAG*, *Data & App Info* incl. *Replay Daily Check-In Gate*); 9:16 portrait elevated Floating Rounded Pill Dock auto-hidden on Gate, Timer, Settings, and Exam Arena, with generous bottom padding across all portrait screens.
 
 ---
 
@@ -98,8 +105,9 @@
 - `app/src/main/java/com/example/ui/components/StatusPulse.kt` — Live focus status pulse dot indicator.
 
 ### UI — Home Command Center (`ui/home/`)
-- `app/src/main/java/com/example/ui/home/HomeCommandCenter.kt` — Primary Home dashboard featuring real-time batch progress, rectangular 3D Flip-Clock card, Today's Plan & Tasks card, Study Gate, Today's Revision & Flashcards cards, and Studio Quick-Launch strip.
-- `app/src/main/java/com/example/ui/home/HomeClockAndPlanCards.kt` — Rectangular 3D Flip-Clock desk card, airy Today's Plan & Tasks quick-check card, and cascading `Batch → Subject → Chapter → Lecture` clock tag picker modal.
+- `app/src/main/java/com/example/ui/home/OnceDailyGateScreen.kt` — Strict 1.7.0 `OnceDailyOpeningGateScreen` (fanned deck art + Revision/Flashcards gate cards, collapsed nav) and celebratory `DailyImprovementsSummaryScreen`.
+- `app/src/main/java/com/example/ui/home/HomeCommandCenter.kt` — Real Home dashboard featuring auto-collapsing Batch Stats ribbon, `MINICOMP U2` hardware radio watch + bezel quick settings, Revision/Flashcards quick pills, interactive Plan/Tasks switcher card, and Studio Quick-Launch strip.
+- `app/src/main/java/com/example/ui/home/HomeClockAndPlanCards.kt` — `MINICOMP U2` radio watch desk card, `HomeQuickClockSettingsDialog`, interactive `HomeTodaysPlanTasksCard` with Plan/Tasks corner toggle, and cascading `Batch → Subject → Chapter → Lecture` clock tag picker modal.
 - `app/src/main/java/com/example/ui/home/HomeDailyPages.kt` — Dedicated `TodayRevisionPage` and `TodayFlashcardsPage` full views with isolated leaf `AutoTimerPillReadoutLeaf` count-up timer badges.
 - `app/src/main/java/com/example/ui/home/HomeHeaderBar.kt` — Top greeting header bar with streak pill, mood selector, and Settings entry.
 - `app/src/main/java/com/example/ui/home/HeroRevisionCard.kt` — Legacy hero revision summary card component.
@@ -148,16 +156,17 @@
 - `app/src/main/java/com/example/ui/planner/PlannerModals.kt` — Legacy Phase 1.5 schedule permission modals.
 
 ### UI — Synced Study Timer & YPT Group Study (`ui/timer/`, `ui/groupstudy/`)
-- `app/src/main/java/com/example/ui/timer/FlipClockComponents.kt` — Hardware-accelerated 3D half-card mechanical split-flap Flip Clock (`FlipClockReadoutLeaf`, `FlipDigitPairTile`, `FlipClockPreviewRow`) and zero-lag leaf clock readouts (`LiveClockTickTextLeaf`, `YptLiveMemberClockLeaf`, `AutoTimerPillReadoutLeaf`).
-- `app/src/main/java/com/example/ui/timer/StudyTimerAndGroupScreen.kt` — Full-screen collapsed-chrome 3D Flip-Clock Timer & YPT Group Study workspace with zero ratio labels, single Split View toggle, spring-snapping drag divider, custom min/sec steppers, and single-line narrow-pane overflow guards.
+- `app/src/main/java/com/example/ui/timer/ClockThemeInstruments.kt` — All 6 live 1.7.0 Clock Theme instruments (`ClockThemeStageLeaf`, `GrokBotOrbClockInstrument`, `TwilightSanctuaryAnalogInstrument`, `WarmCoralFocusRingInstrument`, `AmoledZenHaloInstrument`, `HardwareRadioU2ClockInstrument` / `MINICOMP U2`) plus lightweight `ClockThemeThumbnailPreview` cards for Settings.
+- `app/src/main/java/com/example/ui/timer/FlipClockComponents.kt` — Fixed true 3D half-card mechanical split-flap Flip Clock (`FlipClockReadoutLeaf`, `FlipDigitPairTile`, `FlipClockPreviewRow`) and zero-lag leaf clock readouts (`LiveClockTickTextLeaf`, `YptLiveMemberClockLeaf`, `AutoTimerPillReadoutLeaf`).
+- `app/src/main/java/com/example/ui/timer/StudyTimerAndGroupScreen.kt` — Full-screen collapsed-chrome Study Timer & YPT Group Study workspace rendering all 6 Clock Themes, 1:1 lag-free drag split divider, single-sign custom steppers, and quick-start `"TODAY BY SUBJECT"` sidebar with primary-batch fallback.
 - `app/src/main/java/com/example/ui/timer/TimerVisualInstruments.kt` — Legacy Phase 1.6.3 Canvas Pomodoro rings & Stopwatch dial.
 - `app/src/main/java/com/example/ui/timer/TimerStartTagDialog.kt` — Main Start popup for tagging a Subject (only), optionally syncing a Lecture to track exact lecture time, or skipping tagless.
 - `app/src/main/java/com/example/ui/timer/TimerStatsAndLeaderboardSheet.kt` — Unoptimized 20-day daily study bar graph (preserving Highest/Lowest day records), 3-day Study Log RAG summary, recent session/lecture logs, and live Group Leaderboard.
-- `app/src/main/java/com/example/ui/groupstudy/YptGroupStudyPane.kt` — Authentic YPT-copy Group Study desk matrix with room switcher, Create Public Room dialog, member status icons, isolated live peer clocks, tap-to-inspect silent boost dialog, and iconic bottom Allowed Apps dock + editor.
+- `app/src/main/java/com/example/ui/groupstudy/YptGroupStudyPane.kt` — Authentic YPT-copy Group Study desk matrix with 2-column portrait safe grid, room switcher, Create Public Room dialog, member status icons, isolated live peer clocks, tap-to-inspect silent boost dialog, and iconic bottom Allowed Apps dock + editor.
 
 ### UI — Settings & Centralized RAG Hub (`ui/settings/`)
-- `app/src/main/java/com/example/ui/settings/SettingsScreen.kt` — Structured 4-section Settings hierarchy (*Appearance & Clock*, *Study & Timer Defaults*, *Planner & RAG — Simulated Preview*, *Data & App Info*) with 4 XML themes, 5 live-preview Flip-Clock Themes, timer steppers, and Reset Demo State confirmation dialog.
-- `app/src/main/java/com/example/ui/settings/SettingsRagHubSection.kt` — Expandable RAG Files & AI hub inspecting all 4 simulated app RAGs with Data-First Priority AI optimization & recommendations.
+- `app/src/main/java/com/example/ui/settings/SettingsScreen.kt` — Branched Multi-Page Settings Directory + 6 sub-pages (*Appearance*, *Clock Theme*, *Layout Behaviour*, *Study & Timer*, *Planner & RAG*, *Data & App Info*) with 5 XML themes incl. Nebula, all 6 Clock Theme thumbnails, Auto-Pair toggle, Replay Daily Check-In Gate, and Reset Demo State dialog.
+- `app/src/main/java/com/example/ui/settings/SettingsRagHubSection.kt` — RAG Files & AI hub inspecting all 4 simulated app RAGs with Data-First Priority AI optimization & recommendations.
 
 ### Resources (`app/src/main/res/`)
 - `app/src/main/res/values/strings.xml` — App name (`GHICKIN`) and localized UI string resources across all phases.
@@ -167,6 +176,7 @@
 - `app/src/main/res/values/theme_claude_editorial.xml` — Modular XML color palette for **Claude Editorial** theme.
 - `app/src/main/res/values/theme_paper_light.xml` — Modular XML color palette for **Paper Light** theme.
 - `app/src/main/res/values/theme_slate.xml` — Modular XML color palette for **Slate** theme.
+- `app/src/main/res/values/theme_nebula.xml` — Modular XML color palette for **Nebula** theme (cosmic deep purple/indigo/coral).
 - `app/src/main/res/values/dimens_screen.xml` — Default screen spacing and layout dimensions.
 - `app/src/main/res/values-land/dimens_screen.xml` — `16:9` landscape-specific screen padding, card density, and split layout dimensions.
 - `app/src/main/res/values-port/dimens_screen.xml` — `9:16` portrait-specific screen padding, card density, and single-column layout dimensions.
@@ -185,6 +195,8 @@
 - `app/src/main/res/drawable/img_flashcards_claude.jpg` — Claude Editorial theme artwork for Today's Flashcards card.
 - `app/src/main/res/drawable/img_revision_paper.jpg` — Paper Light theme artwork for Today's Revision card.
 - `app/src/main/res/drawable/img_flashcards_paper.jpg` — Paper Light theme artwork for Today's Flashcards card.
+- `app/src/main/res/drawable/img_daily_gate_deck_art.jpg` — Fanned card-deck illustration for the 1.7.0 Once-Daily Opening Gate.
+- `app/src/main/res/drawable/img_improvements_hero_art.jpg` — Celebratory growth artwork for the 1.7.0 Daily Improvements Summary screen.
 - `app/src/main/res/mipmap-*/ic_launcher*.png` & `mipmap-anydpi-v26/ic_launcher*.xml` — Adaptive & density-bucket launcher icon assets.
 - `app/src/main/res/xml/backup_rules.xml` — Android Auto Backup rules.
 - `app/src/main/res/xml/data_extraction_rules.xml` — Android 12+ cloud/device-transfer extraction rules.
@@ -196,7 +208,7 @@
 
 ---
 
-## 4. Planned Upcoming Roadmap (Post-Phase 1.6.4)
+## 4. Planned Upcoming Roadmap (Post-Update 1.7.0)
 
 1. **Real OS Telemetry Ingestion (`UsageStatsManager`):** Wire real Android Digital Wellbeing / screen-time permissions (`PACKAGE_USAGE_STATS`) to replace the simulated preview data in Planner RAG(1) and auto-derive real RAG(2) active/peak windows.
 2. **Firebase Group Study Live Sync (YPT Realtime Backend):** Provision Firebase Auth + Firestore to sync public study rooms, live peer focus timers, Allowed Apps status, silent boosts, and daily group leaderboards across real devices.

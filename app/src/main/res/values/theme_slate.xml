@@ -1,33 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Modular Theme 4: Slate (Deep Graphite Studio, Crisp Chalk Ink & Restrained Slate-Blue Accents) -->
-    <color name="theme_slate_bg">#FF0D1117</color>
-    <color name="theme_slate_surface">#FF151B23</color>
-    <color name="theme_slate_surface_card">#FF1C2430</color>
-    <color name="theme_slate_surface_elevated">#FF253040</color>
-    <color name="theme_slate_track">#FF303E52</color>
+    <!-- Modular Theme 4: Slate (1.7.0 Upgraded — Deep Architectural Steel Glass & Luminous Glacier-Amber Depth) -->
+    <color name="theme_slate_bg">#FF0D1118</color>
+    <color name="theme_slate_surface">#FF141B26</color>
+    <color name="theme_slate_surface_card">#FF1C2534</color>
+    <color name="theme_slate_surface_elevated">#FF263347</color>
+    <color name="theme_slate_track">#FF31415A</color>
 
-    <color name="theme_slate_ink_primary">#FFE6EDF3</color>
-    <color name="theme_slate_ink_secondary">#FF9BA7B4</color>
-    <color name="theme_slate_ink_muted">#FF6E7B8A</color>
+    <color name="theme_slate_ink_primary">#FFECF2F9</color>
+    <color name="theme_slate_ink_secondary">#FFA0B0C4</color>
+    <color name="theme_slate_ink_muted">#FF6E7F96</color>
 
-    <color name="theme_slate_cta">#FF79B8FF</color>
+    <color name="theme_slate_cta">#FF7CC4FA</color>
     <color name="theme_slate_on_cta">#FF0A111A</color>
-    <color name="theme_slate_accent">#FF79B8FF</color>
+    <color name="theme_slate_accent">#FF7CC4FA</color>
 
-    <color name="theme_slate_hairline">#22E6EDF3</color>
-    <color name="theme_slate_hairline_subtle">#12E6EDF3</color>
-    <color name="theme_slate_hairline_specular">#3879B8FF</color>
+    <color name="theme_slate_hairline">#26ECF2F9</color>
+    <color name="theme_slate_hairline_subtle">#14ECF2F9</color>
+    <color name="theme_slate_hairline_specular">#447CC4FA</color>
     <color name="theme_slate_error">#FFF97583</color>
 
-    <!-- Phase 1.6.2: Slate AI Tutor Chat Surface & Brand Tokens -->
-    <color name="theme_slate_chat_user_bubble">#FF222D3D</color>
-    <color name="theme_slate_chat_assistant_surface">#FF131922</color>
-    <color name="theme_slate_chat_sidebar_bg">#FF0B0F14</color>
-    <color name="theme_slate_chat_composer_bg">#FF18202C</color>
-    <color name="theme_slate_chat_code_bg">#FF11161F</color>
-    <color name="theme_slate_chat_logo_primary">#FF79B8FF</color>
-    <color name="theme_slate_chat_logo_secondary">#FFE6EDF3</color>
+    <!-- Slate AI Tutor Chat Surface & Brand Tokens -->
+    <color name="theme_slate_chat_user_bubble">#FF222E40</color>
+    <color name="theme_slate_chat_assistant_surface">#FF131A24</color>
+    <color name="theme_slate_chat_sidebar_bg">#FF0A0E14</color>
+    <color name="theme_slate_chat_composer_bg">#FF182130</color>
+    <color name="theme_slate_chat_code_bg">#FF101620</color>
+    <color name="theme_slate_chat_logo_primary">#FF7CC4FA</color>
+    <color name="theme_slate_chat_logo_secondary">#FFECF2F9</color>
     <dimen name="theme_slate_chat_composer_radius">18dp</dimen>
     <dimen name="theme_slate_chat_bubble_radius">14dp</dimen>
 </resources>

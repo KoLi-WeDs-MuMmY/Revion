@@ -246,6 +246,42 @@ fun AnimatedThemeBrandLogo(
                     center = Offset(cx, cy),
                 )
             }
+
+            AppThemeId.NEBULA -> {
+                // Luminous Nebula dual-ring cosmic halo & glowing star core
+                drawCircle(
+                    color = secondary.copy(alpha = 0.28f),
+                    radius = r * 0.96f,
+                    center = Offset(cx, cy),
+                    style = Stroke(width = this.size.minDimension * 0.045f),
+                )
+                rotate(degrees = slowOrbit * 0.55f, pivot = Offset(cx, cy)) {
+                    drawArc(
+                        color = primary,
+                        startAngle = -35f,
+                        sweepAngle = 155f,
+                        useCenter = false,
+                        style = Stroke(width = this.size.minDimension * 0.075f, cap = StrokeCap.Round),
+                    )
+                    drawArc(
+                        color = secondary,
+                        startAngle = 155f,
+                        sweepAngle = 125f,
+                        useCenter = false,
+                        style = Stroke(width = this.size.minDimension * 0.055f, cap = StrokeCap.Round),
+                    )
+                }
+                drawCircle(
+                    color = primary.copy(alpha = 0.28f),
+                    radius = r * 0.44f * breathe,
+                    center = Offset(cx, cy),
+                )
+                drawCircle(
+                    color = primary,
+                    radius = r * 0.21f * breathe,
+                    center = Offset(cx, cy),
+                )
+            }
         }
     }
 }

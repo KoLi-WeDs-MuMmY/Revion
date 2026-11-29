@@ -133,8 +133,10 @@ fun PwTestArenaScreen(
                 .fillMaxSize()
                 .widthIn(max = metrics.maxContentWidth),
             contentPadding = PaddingValues(
-                horizontal = metrics.horizontalPadding,
-                vertical = metrics.verticalPadding,
+                start = metrics.horizontalPadding,
+                end = metrics.horizontalPadding,
+                top = metrics.verticalPadding,
+                bottom = if (isWideLayout) metrics.verticalPadding else 108.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {

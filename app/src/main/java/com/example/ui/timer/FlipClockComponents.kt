@@ -1,7 +1,7 @@
 package com.example.ui.timer
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -10,12 +10,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -54,6 +54,11 @@ import com.example.model.StudyTimerMode
 import com.example.model.TimerSessionSource
 import com.example.model.formatDurationHms
 import kotlinx.coroutines.flow.StateFlow
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private val MechanicalFlipEasing = CubicBezierEasing(0.22f, 0.68f, 0.32f, 1.0f)
 
 enum class FlipTileSize(
     val tileWidth: Dp,
@@ -65,33 +70,33 @@ enum class FlipTileSize(
 ) {
     COMPACT_HOME(
         tileWidth = 62.dp,
-        tileHeight = 68.dp,
-        fontSize = 34.sp,
-        cornerRadius = 12.dp,
+        tileHeight = 72.dp,
+        fontSize = 36.sp,
+        cornerRadius = 13.dp,
         colonSize = 5.dp,
         subLabelSize = 9.sp,
     ),
     STANDARD_SPLIT(
-        tileWidth = 74.dp,
-        tileHeight = 84.dp,
-        fontSize = 42.sp,
-        cornerRadius = 14.dp,
+        tileWidth = 84.dp,
+        tileHeight = 98.dp,
+        fontSize = 50.sp,
+        cornerRadius = 16.dp,
         colonSize = 6.dp,
         subLabelSize = 10.sp,
     ),
     HERO_FULLSCREEN(
-        tileWidth = 104.dp,
-        tileHeight = 118.dp,
-        fontSize = 62.sp,
-        cornerRadius = 18.dp,
+        tileWidth = 122.dp,
+        tileHeight = 142.dp,
+        fontSize = 76.sp,
+        cornerRadius = 22.dp,
         colonSize = 7.dp,
         subLabelSize = 11.sp,
     ),
     NARROW_SPLIT(
-        tileWidth = 54.dp,
-        tileHeight = 60.dp,
-        fontSize = 28.sp,
-        cornerRadius = 10.dp,
+        tileWidth = 58.dp,
+        tileHeight = 68.dp,
+        fontSize = 32.sp,
+        cornerRadius = 12.dp,
         colonSize = 4.dp,
         subLabelSize = 8.sp,
     ),
@@ -99,7 +104,8 @@ enum class FlipTileSize(
 
 /**
  * Isolated leaf composable collecting the 1-second StateFlow<LiveClockTick>.
- * Parent screens, NavRail, and sibling cards NEVER recompose on timer ticks.
+ * Styled after classic physical matte-charcoal split-flap desk clocks with
+ * clean outer metadata (never overlapping digits) and razor-thin center seam.
  */
 @Composable
 fun FlipClockReadoutLeaf(
@@ -131,29 +137,82 @@ fun FlipClockReadoutLeaf(
     val mm = mins.toString().padStart(2, '0')
     val ss = secs.toString().padStart(2, '0')
 
-    val modeTag = when {
-        forceStopwatchFormat || tick.mode == StudyTimerMode.STOPWATCH -> "STOPWATCH"
-        else -> tick.pomodoroPhase.label
+    val todayMeta = remember {
+        val date = Date()
+        val shortDate = SimpleDateFormat("M/d/yy", Locale.US).format(date)
+        val weekday = SimpleDateFormat("EEEE", Locale.US).format(date)
+        shortDate to weekday
+    }
+
+    val statusText = when {
+        tick.isRunning -> if (tick.mode == StudyTimerMode.STOPWATCH) "STOPWATCH · LIVE" else "${tick.pomodoroPhase.label} · LIVE"
+        tick.isPaused -> "PAUSED"
+        tick.mode == StudyTimerMode.STOPWATCH -> "STOPWATCH · READY"
+        else -> "${tick.pomodoroPhase.label} · READY"
     }
 
     Surface(
-        shape = RoundedCornerShape(tileSize.cornerRadius + 6.dp),
+        shape = RoundedCornerShape(tileSize.cornerRadius + 10.dp),
         color = palette.housingBackground,
         border = BorderStroke(1.dp, palette.housingBorder),
         modifier = modifier,
     ) {
         Column(
             modifier = Modifier.padding(
-                horizontal = if (tileSize == FlipTileSize.HERO_FULLSCREEN) 20.dp else 12.dp,
-                vertical = if (tileSize == FlipTileSize.HERO_FULLSCREEN) 18.dp else 10.dp,
+                horizontal = if (tileSize == FlipTileSize.HERO_FULLSCREEN) 22.dp else 14.dp,
+                vertical = if (tileSize == FlipTileSize.HERO_FULLSCREEN) 18.dp else 12.dp,
             ),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            if (showSubLabels && tileSize != FlipTileSize.NARROW_SPLIT) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = todayMeta.first,
+                        style = TextStyle(
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = tileSize.subLabelSize,
+                            letterSpacing = 0.6.sp,
+                        ),
+                        color = palette.subLabelInk,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = statusText,
+                        style = TextStyle(
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = tileSize.subLabelSize,
+                            letterSpacing = 0.9.sp,
+                        ),
+                        color = if (tick.isRunning) palette.accentColor else palette.subLabelInk,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = todayMeta.second,
+                        style = TextStyle(
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = tileSize.subLabelSize,
+                            letterSpacing = 0.4.sp,
+                        ),
+                        color = palette.subLabelInk,
+                        maxLines = 1,
+                    )
+                }
+            }
+
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(
-                    if (tileSize == FlipTileSize.NARROW_SPLIT) 6.dp else 8.dp,
+                    if (tileSize == FlipTileSize.HERO_FULLSCREEN) 12.dp
+                    else if (tileSize == FlipTileSize.NARROW_SPLIT) 6.dp
+                    else 9.dp,
                 ),
             ) {
                 if (showHours) {
@@ -163,11 +222,6 @@ fun FlipClockReadoutLeaf(
                         size = tileSize,
                         motionIntensity = motionIntensity,
                         unitLabel = if (showSubLabels) "HRS" else null,
-                        cornerTag = if (showSubLabels && tileSize != FlipTileSize.NARROW_SPLIT) modeTag.take(5) else null,
-                    )
-                    FlipColonDivider(
-                        size = tileSize.colonSize,
-                        color = if (tick.isRunning) palette.accentColor else palette.subLabelInk.copy(alpha = 0.55f),
                     )
                 }
 
@@ -177,12 +231,6 @@ fun FlipClockReadoutLeaf(
                     size = tileSize,
                     motionIntensity = motionIntensity,
                     unitLabel = if (showSubLabels) "MIN" else null,
-                    cornerTag = if (!showHours && showSubLabels && tileSize != FlipTileSize.NARROW_SPLIT) modeTag else null,
-                )
-
-                FlipColonDivider(
-                    size = tileSize.colonSize,
-                    color = if (tick.isRunning) palette.accentColor else palette.subLabelInk.copy(alpha = 0.55f),
                 )
 
                 FlipDigitPairTile(
@@ -191,9 +239,6 @@ fun FlipClockReadoutLeaf(
                     size = tileSize,
                     motionIntensity = motionIntensity,
                     unitLabel = if (showSubLabels) "SEC" else null,
-                    cornerTag = if (showSubLabels && tileSize == FlipTileSize.HERO_FULLSCREEN) {
-                        if (tick.isRunning) "LIVE" else if (tick.isPaused) "PAUSED" else "READY"
-                    } else null,
                 )
             }
         }
@@ -201,8 +246,7 @@ fun FlipClockReadoutLeaf(
 }
 
 /**
- * Static / preview split-flap clock tile pair (used in Settings Clock Theme previews
- * and Home clock thumbnails without subscribing to 1s ticks).
+ * Static split-flap preview row used inside Settings -> Clock Theme cards.
  */
 @Composable
 fun FlipClockPreviewRow(
@@ -220,9 +264,9 @@ fun FlipClockPreviewRow(
         modifier = modifier,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             FlipDigitPairTile(
                 value = minutesText,
@@ -230,11 +274,6 @@ fun FlipClockPreviewRow(
                 size = tileSize,
                 motionIntensity = MotionIntensity.REDUCED,
                 unitLabel = null,
-                cornerTag = null,
-            )
-            FlipColonDivider(
-                size = tileSize.colonSize,
-                color = palette.accentColor,
             )
             FlipDigitPairTile(
                 value = secondsText,
@@ -242,7 +281,6 @@ fun FlipClockPreviewRow(
                 size = tileSize,
                 motionIntensity = MotionIntensity.REDUCED,
                 unitLabel = null,
-                cornerTag = null,
             )
         }
     }
@@ -250,7 +288,8 @@ fun FlipClockPreviewRow(
 
 /**
  * True physical 3D half-card mechanical split-flap tile.
- * Only animates when [value] changes, using lightweight graphicsLayer rotationX + cameraDistance.
+ * Fixes the doubled-digit clamping bug via Modifier.requiredHeight(tileHeight) inside
+ * 50% clipToBounds() halves, and eliminates 1-frame flickers during 0° -> 180° flips.
  */
 @Composable
 fun FlipDigitPairTile(
@@ -259,40 +298,48 @@ fun FlipDigitPairTile(
     size: FlipTileSize,
     motionIntensity: MotionIntensity,
     unitLabel: String? = null,
-    cornerTag: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val palette = clockTheme.palette
     val density = LocalDensity.current.density
 
     var previousValue by remember { mutableStateOf(value) }
+    var targetValue by remember { mutableStateOf(value) }
     val flipAngle = remember { Animatable(180f) }
 
     LaunchedEffect(value) {
-        if (value != previousValue) {
+        if (value != targetValue) {
+            previousValue = targetValue
+            targetValue = value
             if (motionIntensity == MotionIntensity.REDUCED) {
                 previousValue = value
                 flipAngle.snapTo(180f)
             } else {
-                val durationMs = if (motionIntensity == MotionIntensity.CRISP) 240 else 320
+                val durationMs = if (motionIntensity == MotionIntensity.CRISP) 340 else 440
                 flipAngle.snapTo(0f)
                 flipAngle.animateTo(
                     targetValue = 180f,
-                    animationSpec = tween(durationMillis = durationMs, easing = FastOutSlowInEasing),
+                    animationSpec = tween(durationMillis = durationMs, easing = MechanicalFlipEasing),
                 )
                 previousValue = value
             }
         }
     }
 
-    val angle = flipAngle.value
-    val isFlipping = value != previousValue && angle < 179.5f
+    // Hold old face at 0° during the single composition frame before LaunchedEffect snaps to 0°
+    val awaitingLaunch = value != targetValue && motionIntensity != MotionIntensity.REDUCED
+    val effectiveFrom = if (awaitingLaunch) targetValue else previousValue
+    val effectiveTo = value
+    val angle = if (awaitingLaunch) 0f else flipAngle.value
+    val isFlipping = (effectiveFrom != effectiveTo) && (awaitingLaunch || angle < 179.5f)
+
     val digitStyle = remember(size.fontSize, palette.digitInk) {
         TextStyle(
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.SansSerif,
+            fontWeight = FontWeight.Black,
             fontSize = size.fontSize,
             lineHeight = size.fontSize,
+            letterSpacing = (-1.5).sp,
             color = palette.digitInk,
             textAlign = TextAlign.Center,
             fontFeatureSettings = "tnum",
@@ -301,7 +348,7 @@ fun FlipDigitPairTile(
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
         modifier = modifier,
     ) {
         Box(
@@ -313,7 +360,7 @@ fun FlipDigitPairTile(
         ) {
             // 1. Static TOP half — shows NEW value behind the folding top flap
             FlipHalfFace(
-                text = value,
+                text = effectiveTo,
                 isTopHalf = true,
                 surfaceColor = palette.topHalfSurface,
                 digitStyle = digitStyle,
@@ -324,9 +371,9 @@ fun FlipDigitPairTile(
                     .align(Alignment.TopCenter),
             )
 
-            // 2. Static BOTTOM half — shows PREVIOUS value until new bottom flap unfolds over it
+            // 2. Static BOTTOM half — shows PREVIOUS value until new bottom flap lands over it
             FlipHalfFace(
-                text = if (isFlipping) previousValue else value,
+                text = if (isFlipping) effectiveFrom else effectiveTo,
                 isTopHalf = false,
                 surfaceColor = palette.bottomHalfSurface,
                 digitStyle = digitStyle,
@@ -337,11 +384,11 @@ fun FlipDigitPairTile(
                     .align(Alignment.BottomCenter),
             )
 
-            // 3. Animated 3D TOP flap folding downward (0° -> 90°)
+            // 3. Animated 3D TOP flap folding downward from 0° -> 90°
             if (isFlipping && angle <= 90f) {
-                val shadeAlpha = (angle / 90f) * 0.34f
+                val shadeAlpha = (angle / 90f) * 0.42f
                 FlipHalfFace(
-                    text = previousValue,
+                    text = effectiveFrom,
                     isTopHalf = true,
                     surfaceColor = palette.topHalfSurface,
                     digitStyle = digitStyle,
@@ -354,21 +401,21 @@ fun FlipDigitPairTile(
                         .graphicsLayer {
                             transformOrigin = TransformOrigin(0.5f, 1.0f)
                             rotationX = -angle
-                            cameraDistance = 14f * density
+                            cameraDistance = 16f * density
                         },
                 )
             }
 
-            // 4. Animated 3D BOTTOM flap unfolding into place (90° -> 180°)
+            // 4. Animated 3D BOTTOM flap unfolding smoothly from 90° -> 180°
             if (isFlipping && angle > 90f) {
                 val remainingFraction = ((180f - angle) / 90f).coerceIn(0f, 1f)
                 FlipHalfFace(
-                    text = value,
+                    text = effectiveTo,
                     isTopHalf = false,
                     surfaceColor = palette.bottomHalfSurface,
                     digitStyle = digitStyle,
                     tileHeight = size.tileHeight,
-                    overlayShadowAlpha = remainingFraction * 0.28f,
+                    overlayShadowAlpha = remainingFraction * 0.36f,
                     modifier = Modifier
                         .fillMaxWidth()
                         .fillMaxHeight(0.5f)
@@ -376,25 +423,25 @@ fun FlipDigitPairTile(
                         .graphicsLayer {
                             transformOrigin = TransformOrigin(0.5f, 0.0f)
                             rotationX = 180f - angle
-                            cameraDistance = 14f * density
+                            cameraDistance = 16f * density
                         },
                 )
             }
 
-            // 5. Center mechanical split crease + subtle highlight seam
+            // 5. Razor-thin horizontal mechanical split seam across the center
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(2.dp)
+                    .height(2.5.dp)
                     .align(Alignment.Center)
                     .background(palette.creaseLine),
             )
 
-            // 6. Left & right metallic split-flap hinge pins
+            // 6. Subtle left & right hinge notches
             Box(
                 modifier = Modifier
                     .width(3.dp)
-                    .height(9.dp)
+                    .height(8.dp)
                     .align(Alignment.CenterStart)
                     .clip(RoundedCornerShape(topEnd = 2.dp, bottomEnd = 2.dp))
                     .background(palette.hingeNotch),
@@ -402,31 +449,11 @@ fun FlipDigitPairTile(
             Box(
                 modifier = Modifier
                     .width(3.dp)
-                    .height(9.dp)
+                    .height(8.dp)
                     .align(Alignment.CenterEnd)
                     .clip(RoundedCornerShape(topStart = 2.dp, bottomStart = 2.dp))
                     .background(palette.hingeNotch),
             )
-
-            // Optional crisp corner badge (e.g., FOCUS / LIVE)
-            if (cornerTag != null) {
-                Text(
-                    text = cornerTag,
-                    style = TextStyle(
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = (size.subLabelSize.value - 1f).coerceAtLeast(7f).sp,
-                        letterSpacing = 0.6.sp,
-                    ),
-                    color = palette.accentColor,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Clip,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(start = 6.dp, top = 4.dp),
-                )
-            }
         }
 
         if (unitLabel != null) {
@@ -436,7 +463,7 @@ fun FlipDigitPairTile(
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = size.subLabelSize,
-                    letterSpacing = 1.1.sp,
+                    letterSpacing = 1.2.sp,
                 ),
                 color = palette.subLabelInk,
                 maxLines = 1,
@@ -446,6 +473,11 @@ fun FlipDigitPairTile(
     }
 }
 
+/**
+ * Renders the exact upper or lower 50% of a full-height centered numeral.
+ * CRITICAL: Uses Modifier.requiredHeight(tileHeight) so Compose does NOT clamp the
+ * full numeral height down to the 50% container height — preventing doubled digits.
+ */
 @Composable
 private fun FlipHalfFace(
     text: String,
@@ -464,16 +496,15 @@ private fun FlipHalfFace(
                     colors = if (isTopHalf) {
                         listOf(surfaceColor, surfaceColor.copy(alpha = 0.94f))
                     } else {
-                        listOf(surfaceColor.copy(alpha = 0.96f), surfaceColor)
+                        listOf(surfaceColor.copy(alpha = 0.92f), surfaceColor)
                     },
                 ),
             ),
     ) {
-        // Place full-height centered digit box shifted cleanly so each half shows its exact 50% slice
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(tileHeight)
+                .requiredHeight(tileHeight)
                 .align(if (isTopHalf) Alignment.TopCenter else Alignment.BottomCenter),
             contentAlignment = Alignment.Center,
         ) {

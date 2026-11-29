@@ -138,6 +138,14 @@ class MainActivity : ComponentActivity() {
                     onRequestAiReauthorizeManualEdits = workspaceViewModel::requestAiReauthorizeManualEdits,
                     onUpdatePlannerAiSideComposer = workspaceViewModel::updatePlannerAiSideComposer,
                     onSendPlannerAiSidePrompt = workspaceViewModel::sendPlannerAiSidePrompt,
+                    onOpenSettingsAtRoute = { route -> workspaceViewModel.openSettings(initialRoute = route) },
+                    onNavigateSettingsRoute = workspaceViewModel::navigateSettingsRoute,
+                    onPopSettingsRoute = workspaceViewModel::popSettingsRoute,
+                    onToggleAutoPairClockWithTheme = workspaceViewModel::toggleAutoPairClockWithTheme,
+                    onFinishImprovementsAndEnterHome = workspaceViewModel::finishImprovementsAndEnterHome,
+                    onReplayDailyGatePreview = workspaceViewModel::replayDailyGatePreview,
+                    onAcceptPlannerAiProposal = workspaceViewModel::acceptPlannerAiProposal,
+                    onRejectPlannerAiProposal = workspaceViewModel::rejectPlannerAiProposal,
                 )
             }
 
@@ -150,7 +158,7 @@ class MainActivity : ComponentActivity() {
                     clockTickFlow = workspaceViewModel.clockTick,
                     onSelectTab = workspaceViewModel::selectTab,
                     onSelectAppTheme = workspaceViewModel::selectAppTheme,
-                    onOpenSettings = workspaceViewModel::openSettings,
+                    onOpenSettings = { workspaceViewModel.openSettings() },
                     onCloseSettings = workspaceViewModel::closeSettings,
                     onToggleFocusMode = workspaceViewModel::toggleFocusMode,
                     onSelectAccentMood = workspaceViewModel::selectAccentMood,

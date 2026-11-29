@@ -65,10 +65,12 @@ import com.example.model.DiagramAttachment
 import com.example.model.LayoutDensityMode
 import com.example.model.LiveClockTick
 import com.example.model.MotionIntensity
+import com.example.model.OnceDailyGateStage
 import com.example.model.PlannerAiDecisionOutcome
 import com.example.model.PlannerAppealOutcome
 import com.example.model.PomodoroRingStyle
 import com.example.model.PresetSubjectTemplate
+import com.example.model.SettingsCategoryRoute
 import com.example.model.SettingsSectionTab
 import com.example.model.SplitPosture
 import com.example.model.StandalonePlannerTask
@@ -76,6 +78,7 @@ import com.example.model.StudyTimerGroupUiState
 import com.example.model.StudyTimerMode
 import com.example.model.SubjectIndicatorStyle
 import com.example.model.TestArenaMode
+import com.example.model.TimerSessionSource
 import com.example.model.TimerSplitRatio
 import com.example.model.VaultCategorySubView
 import com.example.model.VaultLectureNode
@@ -87,7 +90,11 @@ import com.example.model.YptMemberStatus
 import com.example.model.formatDurationHms
 import com.example.ui.batches.BatchesScreen
 import com.example.ui.components.AmbientMineralBackdrop
+import com.example.ui.home.DailyImprovementsSummaryScreen
 import com.example.ui.home.HomeCommandCenter
+import com.example.ui.home.OnceDailyOpeningGateScreen
+import com.example.ui.home.TodayFlashcardsPage
+import com.example.ui.home.TodayRevisionPage
 import com.example.ui.planner.StandaloneDailyPlannerScreen
 import com.example.ui.settings.SettingsScreen
 import com.example.ui.test.PwTestArenaScreen
@@ -209,6 +216,15 @@ data class Phase164Actions(
     val onRequestAiReauthorizeManualEdits: () -> Unit,
     val onUpdatePlannerAiSideComposer: (String) -> Unit,
     val onSendPlannerAiSidePrompt: (String) -> Unit,
+    // Update 1.7.0 — Branched Settings, Once-Daily Gate & Planner AI Proposals
+    val onOpenSettingsAtRoute: (SettingsCategoryRoute) -> Unit,
+    val onNavigateSettingsRoute: (SettingsCategoryRoute?) -> Unit,
+    val onPopSettingsRoute: () -> Unit,
+    val onToggleAutoPairClockWithTheme: (Boolean) -> Unit,
+    val onFinishImprovementsAndEnterHome: () -> Unit,
+    val onReplayDailyGatePreview: () -> Unit,
+    val onAcceptPlannerAiProposal: (String) -> Unit,
+    val onRejectPlannerAiProposal: (String) -> Unit,
 )
 
 @Composable
@@ -320,21 +336,34 @@ fun WorkspaceShell(
 ) {
     val tokens = GhickinTokens.colors
 
-    val canHandleBack = uiState.isSettingsOpen ||
-        uiState.activeTab != WorkspaceTab.HOME ||
-        uiState.homeCommandState.activeDailyPage != null ||
-        uiState.homeClockTagPicker.isOpen ||
-        uiState.settingsPrefs.showResetDemoConfirmDialog ||
-        uiState.inspectSelection != null
+    val isDailyGateOverlay = uiState.onceDailyGateStage != OnceDailyGateStage.UNLOCKED_TODAY
+    val isExamActive = uiState.activeTab == WorkspaceTab.QUIZZES &&
+        uiState.pwQuizArenaState.activeSession != null &&
+        !uiState.isSettingsOpen
+
+    val canHandleBack = (!isDailyGateOverlay && (
+        uiState.isSettingsOpen ||
+            uiState.activeTab != WorkspaceTab.HOME ||
+            uiState.homeCommandState.activeDailyPage != null ||
+            uiState.homeClockTagPicker.isOpen ||
+            uiState.settingsPrefs.showResetDemoConfirmDialog ||
+            uiState.inspectSelection != null
+        )) || (isDailyGateOverlay && uiState.homeCommandState.activeDailyPage != null)
 
     BackHandler(enabled = canHandleBack) {
         onNavigateBackToHome()
     }
 
-    // Full-screen collapse when inside Study Timer & Group tab or while a manual timer lockout is active
-    val hideChrome = (uiState.activeTab == WorkspaceTab.TIMER_GROUP && !uiState.isSettingsOpen) ||
-        uiState.studyTimerGroupState.isManualTimerLocked
-    val showVaultLockBanner = uiState.studyTimerGroupState.isManualTimerLocked &&
+    // Full-screen collapse when inside Once-Daily Gate, Study Timer, manual timer lock, or active Exam
+    val hideRail = isDailyGateOverlay ||
+        (uiState.activeTab == WorkspaceTab.TIMER_GROUP && !uiState.isSettingsOpen) ||
+        uiState.studyTimerGroupState.isManualTimerLocked ||
+        isExamActive
+    // On 9:16 portrait, also hide the Floating Pill Dock inside Settings so it never peeks behind
+    val hidePortraitDock = hideRail || uiState.isSettingsOpen
+
+    val showVaultLockBanner = !isDailyGateOverlay &&
+        uiState.studyTimerGroupState.isManualTimerLocked &&
         uiState.activeTab == WorkspaceTab.VAULT &&
         !uiState.isSettingsOpen
 
@@ -344,7 +373,7 @@ fun WorkspaceShell(
             .background(tokens.amoledBackground),
     ) {
         // Strictly orientation-driven: Portrait (height >= width, including portrait tablets)
-        // ALWAYS renders the clean 9:16 portrait layout + bottom navigation bar.
+        // ALWAYS renders the clean 9:16 portrait layout + floating rounded pill dock.
         // Landscape (width > height) renders the 16:9 side Navigation Rail + multi-column workspace.
         val isWideLayout = maxWidth > maxHeight
 
@@ -359,7 +388,7 @@ fun WorkspaceShell(
                     .fillMaxSize()
                     .background(Color.Transparent),
             ) {
-                if (!hideChrome) {
+                if (!hideRail) {
                     GhickinNavRail(
                         activeTab = uiState.activeTab,
                         isSettingsOpen = uiState.isSettingsOpen,
@@ -488,21 +517,20 @@ fun WorkspaceShell(
                 }
             }
         } else {
-            val portraitStageInsets = if (hideChrome) {
+            val portraitStageInsets = if (hidePortraitDock) {
                 WindowInsets.statusBars
                     .union(WindowInsets.navigationBars)
                     .union(WindowInsets.displayCutout)
             } else {
                 WindowInsets.statusBars.union(WindowInsets.displayCutout)
             }
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(Color.Transparent),
             ) {
                 Column(
                     modifier = Modifier
-                        .weight(1f)
                         .fillMaxSize()
                         .windowInsetsPadding(portraitStageInsets),
                 ) {
@@ -615,11 +643,12 @@ fun WorkspaceShell(
                     }
                 }
 
-                if (!hideChrome) {
+                if (!hidePortraitDock) {
                     GhickinBottomNavBar(
                         activeTab = uiState.activeTab,
                         isSettingsOpen = uiState.isSettingsOpen,
                         onSelectTab = onSelectTab,
+                        modifier = Modifier.align(Alignment.BottomCenter),
                     )
                 }
             }
@@ -848,6 +877,56 @@ private fun WorkspaceStage(
 ) {
     val spatialSpring = uiState.settingsPrefs.motionIntensity.springSpec<IntOffset>()
 
+    // 1.7.0 Strict Once-Daily Opening Gate & Improvements Summary Overlay
+    if (uiState.onceDailyGateStage != OnceDailyGateStage.UNLOCKED_TODAY) {
+        val timerState = uiState.studyTimerGroupState
+        val isAutoRevisionActive = timerState.isAutoTimerActive && timerState.timerSource == TimerSessionSource.AUTO_REVISION
+        val isAutoFlashcardsActive = timerState.isAutoTimerActive && timerState.timerSource == TimerSessionSource.AUTO_FLASHCARDS
+
+        when (uiState.onceDailyGateStage) {
+            OnceDailyGateStage.GATE_LOCKED -> {
+                when (uiState.homeCommandState.activeDailyPage) {
+                    DailyPageRoute.TODAY_REVISION -> TodayRevisionPage(
+                        state = uiState.homeCommandState,
+                        appTheme = uiState.appTheme,
+                        isWideLayout = isWideLayout,
+                        clockTickFlow = clockTickFlow,
+                        isAutoTimerActive = isAutoRevisionActive,
+                        onBackToHome = onCloseDailyPage,
+                        onMarkComplete = onCompleteTodayRevision,
+                    )
+
+                    DailyPageRoute.TODAY_FLASHCARDS -> TodayFlashcardsPage(
+                        state = uiState.homeCommandState,
+                        appTheme = uiState.appTheme,
+                        isWideLayout = isWideLayout,
+                        clockTickFlow = clockTickFlow,
+                        isAutoTimerActive = isAutoFlashcardsActive,
+                        onBackToHome = onCloseDailyPage,
+                        onFlipCard = onFlipDailyFlashcard,
+                        onStepCard = onStepDailyFlashcard,
+                        onMarkComplete = onCompleteTodayFlashcards,
+                    )
+
+                    null -> OnceDailyOpeningGateScreen(
+                        uiState = uiState,
+                        isWideLayout = isWideLayout,
+                        onOpenDailyPage = onOpenDailyPage,
+                    )
+                }
+            }
+
+            OnceDailyGateStage.IMPROVEMENTS_SUMMARY -> DailyImprovementsSummaryScreen(
+                uiState = uiState,
+                isWideLayout = isWideLayout,
+                onEnterRealHome = phase164Actions.onFinishImprovementsAndEnterHome,
+            )
+
+            OnceDailyGateStage.UNLOCKED_TODAY -> Unit
+        }
+        return
+    }
+
     AnimatedContent(
         targetState = if (uiState.isSettingsOpen) null else uiState.activeTab,
         transitionSpec = {
@@ -875,8 +954,11 @@ private fun WorkspaceStage(
                 settingsPrefs = uiState.settingsPrefs,
                 isWideLayout = isWideLayout,
                 onSelectSection = phase163Actions.onSelectSettingsSection,
+                onNavigateRoute = phase164Actions.onNavigateSettingsRoute,
+                onPopRoute = phase164Actions.onPopSettingsRoute,
                 onSelectTheme = onSelectAppTheme,
                 onSelectClockTheme = phase164Actions.onSelectClockTheme,
+                onToggleAutoPairClockWithTheme = phase164Actions.onToggleAutoPairClockWithTheme,
                 onSelectMotionIntensity = phase164Actions.onSelectMotionIntensity,
                 onSelectLayoutDensity = phase164Actions.onSelectLayoutDensity,
                 onAdjustDefaultFocusMinutes = phase164Actions.onAdjustDefaultFocusMinutes,
@@ -890,6 +972,7 @@ private fun WorkspaceStage(
                 onSelectRagFile = phase163Actions.onSelectSettingsRagFile,
                 onUpdateRagUserNote = phase163Actions.onUpdateSettingsRagUserNote,
                 onRunRagAiOptimization = phase163Actions.onRunSettingsRagAiOptimization,
+                onReplayDailyGatePreview = phase164Actions.onReplayDailyGatePreview,
                 onRequestResetDemoState = phase164Actions.onRequestResetDemoState,
                 onConfirmResetDemoState = phase164Actions.onConfirmResetDemoState,
                 onDismissResetDemoDialog = phase164Actions.onDismissResetDemoDialog,
@@ -928,6 +1011,11 @@ private fun WorkspaceStage(
                 onConfirmHomeClockTagSelection = phase164Actions.onConfirmHomeClockTagSelection,
                 onStartHomeClockUntagged = phase164Actions.onStartHomeClockUntagged,
                 onTogglePlannerUserTask = phase164Actions.onTogglePlannerUserTaskCompleted,
+                onAdjustDefaultFocusMinutes = phase164Actions.onAdjustDefaultFocusMinutes,
+                onAdjustDefaultBreakMinutes = phase164Actions.onAdjustDefaultBreakMinutes,
+                onOpenClockThemesSettings = {
+                    phase164Actions.onOpenSettingsAtRoute(SettingsCategoryRoute.CLOCK_THEME)
+                },
             )
 
             WorkspaceTab.BATCHES -> BatchesScreen(
@@ -1056,18 +1144,37 @@ private fun WorkspaceStage(
                 onRequestAiReauthorizeManualEdits = phase164Actions.onRequestAiReauthorizeManualEdits,
                 onUpdateAiSideComposer = phase164Actions.onUpdatePlannerAiSideComposer,
                 onSendAiSidePrompt = phase164Actions.onSendPlannerAiSidePrompt,
+                onAcceptAiProposal = phase164Actions.onAcceptPlannerAiProposal,
+                onRejectAiProposal = phase164Actions.onRejectPlannerAiProposal,
                 onDismissStatusNotice = phase163Actions.onDismissPlannerNotice,
             )
 
-            WorkspaceTab.TIMER_GROUP -> StudyTimerAndGroupScreen(
-                state = uiState.studyTimerGroupState,
-                clockTickFlow = clockTickFlow,
-                clockTheme = uiState.settingsPrefs.clockTheme,
-                motionIntensity = uiState.settingsPrefs.motionIntensity,
-                subjects = uiState.pwVaultState.subjectsByBatch[uiState.primaryBatchId].orEmpty(),
-                isWideLayout = isWideLayout,
-                onExitToHome = { onSelectTab(WorkspaceTab.HOME) },
-                onOpenVaultWhileTimerActive = phase163Actions.onOpenVaultWhileTimerActive,
+            WorkspaceTab.TIMER_GROUP -> {
+                val timerSubjects = remember(uiState.pwVaultState.subjectsByBatch, uiState.primaryBatchId, uiState.primaryBatch) {
+                    val vaultSubjects = uiState.pwVaultState.subjectsByBatch[uiState.primaryBatchId].orEmpty()
+                    if (vaultSubjects.isNotEmpty()) {
+                        vaultSubjects
+                    } else {
+                        uiState.primaryBatch.subjects.map { sub ->
+                            VaultSubjectNode(
+                                id = sub.id,
+                                batchId = uiState.primaryBatchId,
+                                name = sub.name,
+                                accentMood = sub.accentMood,
+                                chapters = emptyList(),
+                            )
+                        }
+                    }
+                }
+                StudyTimerAndGroupScreen(
+                    state = uiState.studyTimerGroupState,
+                    clockTickFlow = clockTickFlow,
+                    clockTheme = uiState.settingsPrefs.clockTheme,
+                    motionIntensity = uiState.settingsPrefs.motionIntensity,
+                    subjects = timerSubjects,
+                    isWideLayout = isWideLayout,
+                    onExitToHome = { onSelectTab(WorkspaceTab.HOME) },
+                    onOpenVaultWhileTimerActive = phase163Actions.onOpenVaultWhileTimerActive,
                 onSelectMode = phase163Actions.onSelectTimerMode,
                 onApplyPomodoroPreset = phase163Actions.onApplyPomodoroPreset,
                 onAdjustCustomTimerSeconds = phase164Actions.onAdjustCustomTimerSeconds,
@@ -1095,8 +1202,9 @@ private fun WorkspaceStage(
                 onOpenAllowedAppsSheet = phase164Actions.onOpenAllowedAppsSheet,
                 onCloseAllowedAppsSheet = phase164Actions.onCloseAllowedAppsSheet,
                 onToggleAllowedApp = phase164Actions.onToggleAllowedApp,
-                onDismissLockNotice = phase163Actions.onDismissSingleTimerLockNotice,
-            )
+                    onDismissLockNotice = phase163Actions.onDismissSingleTimerLockNotice,
+                )
+            }
         }
     }
 }

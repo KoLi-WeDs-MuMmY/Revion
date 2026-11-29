@@ -145,8 +145,10 @@ fun PwVaultScreen(
                 .fillMaxSize()
                 .widthIn(max = metrics.maxContentWidth)
                 .padding(
-                    horizontal = metrics.horizontalPadding,
-                    vertical = metrics.verticalPadding,
+                    start = metrics.horizontalPadding,
+                    end = metrics.horizontalPadding,
+                    top = metrics.verticalPadding,
+                    bottom = if (isWideLayout) metrics.verticalPadding else 102.dp,
                 ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {

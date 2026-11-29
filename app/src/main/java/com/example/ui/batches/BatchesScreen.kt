@@ -214,8 +214,10 @@ fun BatchesScreen(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    horizontal = metrics.horizontalPadding,
-                    vertical = metrics.verticalPadding,
+                    start = metrics.horizontalPadding,
+                    end = metrics.horizontalPadding,
+                    top = metrics.verticalPadding,
+                    bottom = 108.dp,
                 ),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {

@@ -1,33 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Modular Theme 1: Grok Black (True #000000 OLED Minimalist Monochrome) -->
-    <color name="theme_grok_bg">#FF000000</color>
-    <color name="theme_grok_surface">#FF0A0A0C</color>
-    <color name="theme_grok_surface_card">#FF121215</color>
-    <color name="theme_grok_surface_elevated">#FF1B1B20</color>
-    <color name="theme_grok_track">#FF24242A</color>
+    <!-- Modular Theme 1: Grok Black (1.7.0 Upgraded — True #070709 Obsidian, Luminous Monochrome Depth & Grok Bot Flair) -->
+    <color name="theme_grok_bg">#FF060608</color>
+    <color name="theme_grok_surface">#FF0D0D11</color>
+    <color name="theme_grok_surface_card">#FF15151B</color>
+    <color name="theme_grok_surface_elevated">#FF1F1F28</color>
+    <color name="theme_grok_track">#FF2A2A35</color>
 
-    <color name="theme_grok_ink_primary">#FFF5F5F7</color>
-    <color name="theme_grok_ink_secondary">#FFA1A1AA</color>
-    <color name="theme_grok_ink_muted">#FF71717A</color>
+    <color name="theme_grok_ink_primary">#FFF8F8FA</color>
+    <color name="theme_grok_ink_secondary">#FFB0B0BC</color>
+    <color name="theme_grok_ink_muted">#FF767684</color>
 
     <color name="theme_grok_cta">#FFFFFFFF</color>
-    <color name="theme_grok_on_cta">#FF000000</color>
-    <color name="theme_grok_accent">#FFFFFFFF</color>
+    <color name="theme_grok_on_cta">#FF060608</color>
+    <color name="theme_grok_accent">#FFE6E8F0</color>
 
-    <color name="theme_grok_hairline">#1CFFFFFF</color>
-    <color name="theme_grok_hairline_subtle">#10FFFFFF</color>
-    <color name="theme_grok_hairline_specular">#2EFFFFFF</color>
+    <color name="theme_grok_hairline">#24FFFFFF</color>
+    <color name="theme_grok_hairline_subtle">#14FFFFFF</color>
+    <color name="theme_grok_hairline_specular">#42FFFFFF</color>
     <color name="theme_grok_error">#FFF87171</color>
 
-    <!-- Phase 1.6.2: Grok AI Tutor Chat Surface & Brand Tokens -->
-    <color name="theme_grok_chat_user_bubble">#FF1A1A1F</color>
-    <color name="theme_grok_chat_assistant_surface">#FF08080A</color>
-    <color name="theme_grok_chat_sidebar_bg">#FF060608</color>
-    <color name="theme_grok_chat_composer_bg">#FF101014</color>
-    <color name="theme_grok_chat_code_bg">#FF141418</color>
+    <!-- Grok AI Tutor Chat Surface & Brand Tokens -->
+    <color name="theme_grok_chat_user_bubble">#FF1C1C24</color>
+    <color name="theme_grok_chat_assistant_surface">#FF0B0B0E</color>
+    <color name="theme_grok_chat_sidebar_bg">#FF070709</color>
+    <color name="theme_grok_chat_composer_bg">#FF131318</color>
+    <color name="theme_grok_chat_code_bg">#FF16161D</color>
     <color name="theme_grok_chat_logo_primary">#FFFFFFFF</color>
-    <color name="theme_grok_chat_logo_secondary">#FF71717A</color>
+    <color name="theme_grok_chat_logo_secondary">#FF80808F</color>
     <dimen name="theme_grok_chat_composer_radius">24dp</dimen>
     <dimen name="theme_grok_chat_bubble_radius">18dp</dimen>
 </resources>

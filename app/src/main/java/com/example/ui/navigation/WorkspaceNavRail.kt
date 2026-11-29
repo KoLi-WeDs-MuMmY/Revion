@@ -330,81 +330,93 @@ fun GhickinBottomNavBar(
 ) {
     val tokens = GhickinTokens.colors
     val accent = tokens.themeAccent
-    val primaryContainer = tokens.slateElevated
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(tokens.obsidianSurface)
             .navigationBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 10.dp)
             .testTag("workspace_bottom_bar"),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(tokens.hairlineRest),
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 3.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
+        androidx.compose.material3.Surface(
+            shape = RoundedCornerShape(30.dp),
+            color = tokens.carbonSurface.copy(alpha = 0.96f),
+            border = androidx.compose.foundation.BorderStroke(1.dp, tokens.hairlineRest),
+            shadowElevation = 12.dp,
+            tonalElevation = 4.dp,
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            WorkspaceTab.entries.forEach { tab ->
-                val selected = !isSettingsOpen && tab == activeTab
-                val interactionSource = remember { MutableInteractionSource() }
-                val pillColor by animateColorAsState(
-                    targetValue = if (selected) primaryContainer else Color.Transparent,
-                    animationSpec = spring(stiffness = 380f),
-                    label = "bottomPill_${tab.routeId}",
-                )
-                val iconColor by animateColorAsState(
-                    targetValue = if (selected) accent else tokens.inkSecondary,
-                    animationSpec = spring(stiffness = 380f),
-                    label = "bottomIcon_${tab.routeId}",
-                )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                WorkspaceTab.entries.forEach { tab ->
+                    val selected = !isSettingsOpen && tab == activeTab
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val pillColor by animateColorAsState(
+                        targetValue = if (selected) accent.copy(alpha = 0.20f) else Color.Transparent,
+                        animationSpec = spring(stiffness = 380f),
+                        label = "bottomPill_${tab.routeId}",
+                    )
+                    val iconColor by animateColorAsState(
+                        targetValue = if (selected) accent else tokens.inkSecondary,
+                        animationSpec = spring(stiffness = 380f),
+                        label = "bottomIcon_${tab.routeId}",
+                    )
+                    val labelColor by animateColorAsState(
+                        targetValue = if (selected) tokens.inkPrimary else tokens.inkMuted,
+                        animationSpec = spring(stiffness = 380f),
+                        label = "bottomLabel_${tab.routeId}",
+                    )
 
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("nav_bottom_item_${tab.routeId}")
-                        .minimumInteractiveComponentSize()
-                        .tactileScale(interactionSource, pressedScale = 0.94f)
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable(
-                            interactionSource = interactionSource,
-                            indication = ripple(color = accent.copy(alpha = 0.16f)),
-                            role = Role.Tab,
-                            onClick = { onSelectTab(tab) },
-                        )
-                        .padding(vertical = 4.dp),
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                         modifier = Modifier
-                            .width(36.dp)
-                            .height(26.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(pillColor),
+                            .weight(1f)
+                            .testTag("nav_bottom_item_${tab.routeId}")
+                            .minimumInteractiveComponentSize()
+                            .tactileScale(interactionSource, pressedScale = 0.93f)
+                            .clip(RoundedCornerShape(20.dp))
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = ripple(color = accent.copy(alpha = 0.18f)),
+                                role = Role.Tab,
+                                onClick = { onSelectTab(tab) },
+                            )
+                            .padding(vertical = 3.dp),
                     ) {
-                        Icon(
-                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                            contentDescription = tab.label,
-                            tint = iconColor,
-                            modifier = Modifier.size(18.dp),
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .width(if (selected) 40.dp else 32.dp)
+                                .height(28.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(pillColor),
+                        ) {
+                            Icon(
+                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                contentDescription = tab.label,
+                                tint = iconColor,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                        Text(
+                            text = tab.shortLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = androidx.compose.ui.unit.TextUnit(9.5f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium,
+                            ),
+                            color = labelColor,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Clip,
                         )
                     }
-                    Text(
-                        text = tab.shortLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (selected) tokens.inkPrimary else tokens.inkMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
                 }
             }
         }

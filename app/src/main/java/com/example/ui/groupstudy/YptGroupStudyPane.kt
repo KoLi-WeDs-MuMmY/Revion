@@ -121,11 +121,11 @@ fun YptGroupStudyPane(
             .background(tokens.obsidianSurface)
             .testTag("ypt_group_study_pane"),
     ) {
-        val isNarrow = maxWidth < 340.dp
+        val isNarrow = maxWidth < 360.dp
         val isVeryWide = maxWidth >= 560.dp
         val gridColumns = when {
             isVeryWide -> 3
-            maxWidth >= 320.dp -> 3
+            maxWidth >= 420.dp -> 3
             else -> 2
         }
 
@@ -217,7 +217,7 @@ fun YptGroupStudyPane(
                     columns = GridCells.Fixed(gridColumns),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(bottom = 4.dp),
+                    contentPadding = PaddingValues(bottom = 16.dp),
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()

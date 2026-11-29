@@ -242,6 +242,7 @@ data class WorkspaceUiState(
     val settingsRagHubState: SettingsRagHubState = SettingsRagHubState(),
     val settingsPrefs: AppSettingsPreferences = AppSettingsPreferences(),
     val homeClockTagPicker: HomeClockTagPickerState = HomeClockTagPickerState(),
+    val onceDailyGateStage: OnceDailyGateStage = OnceDailyGateStage.GATE_LOCKED,
 ) {
     val primaryBatch: StudyBatch
         get() = batchesState.batches.firstOrNull { it.id == primaryBatchId }

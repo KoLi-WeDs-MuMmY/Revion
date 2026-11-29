@@ -1,33 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Modular Theme 3: Paper Light (Sunlit Warm Alabaster Paper, Crisp White Cards & Editorial Charcoal Ink) -->
-    <color name="theme_paper_bg">#FFF7F4EE</color>
+    <!-- Modular Theme 3: Paper Light (1.7.0 Upgraded — Architectural Warm Cream, Neo-Mono Contrast CTAs & Warm Coral-Sage Accents) -->
+    <color name="theme_paper_bg">#FFF5F4EF</color>
     <color name="theme_paper_surface">#FFFFFFFF</color>
-    <color name="theme_paper_surface_card">#FFF1ECE2</color>
-    <color name="theme_paper_surface_elevated">#FFE7E0D3</color>
-    <color name="theme_paper_track">#FFDCD4C5</color>
+    <color name="theme_paper_surface_card">#FFF0EDE5</color>
+    <color name="theme_paper_surface_elevated">#FFE6E2D7</color>
+    <color name="theme_paper_track">#FFD8D3C6</color>
 
-    <color name="theme_paper_ink_primary">#FF1A1917</color>
-    <color name="theme_paper_ink_secondary">#FF57524A</color>
-    <color name="theme_paper_ink_muted">#FF827B70</color>
+    <color name="theme_paper_ink_primary">#FF111214</color>
+    <color name="theme_paper_ink_secondary">#FF4E5056</color>
+    <color name="theme_paper_ink_muted">#FF7D7F85</color>
 
-    <color name="theme_paper_cta">#FF1A1917</color>
-    <color name="theme_paper_on_cta">#FFFDFBF7</color>
-    <color name="theme_paper_accent">#FFC4623E</color>
+    <color name="theme_paper_cta">#FF111214</color>
+    <color name="theme_paper_on_cta">#FFFFFFFF</color>
+    <color name="theme_paper_accent">#FFE8643B</color>
 
-    <color name="theme_paper_hairline">#221A1917</color>
-    <color name="theme_paper_hairline_subtle">#131A1917</color>
-    <color name="theme_paper_hairline_specular">#34C4623E</color>
+    <color name="theme_paper_hairline">#22111214</color>
+    <color name="theme_paper_hairline_subtle">#12111214</color>
+    <color name="theme_paper_hairline_specular">#42E8643B</color>
     <color name="theme_paper_error">#FFC62828</color>
 
-    <!-- Phase 1.6.2: Paper Light AI Tutor Chat Surface & Brand Tokens -->
-    <color name="theme_paper_chat_user_bubble">#FFEBE4D7</color>
+    <!-- Paper Light AI Tutor Chat Surface & Brand Tokens -->
+    <color name="theme_paper_chat_user_bubble">#FFE8E4DA</color>
     <color name="theme_paper_chat_assistant_surface">#FFFFFFFF</color>
-    <color name="theme_paper_chat_sidebar_bg">#FFF2EDE4</color>
+    <color name="theme_paper_chat_sidebar_bg">#FFEFEDE6</color>
     <color name="theme_paper_chat_composer_bg">#FFFFFFFF</color>
-    <color name="theme_paper_chat_code_bg">#FFF5F0E6</color>
-    <color name="theme_paper_chat_logo_primary">#FFC4623E</color>
-    <color name="theme_paper_chat_logo_secondary">#FF1A1917</color>
-    <dimen name="theme_paper_chat_composer_radius">20dp</dimen>
+    <color name="theme_paper_chat_code_bg">#FFF4F1EA</color>
+    <color name="theme_paper_chat_logo_primary">#FFE8643B</color>
+    <color name="theme_paper_chat_logo_secondary">#FF111214</color>
+    <dimen name="theme_paper_chat_composer_radius">22dp</dimen>
     <dimen name="theme_paper_chat_bubble_radius">16dp</dimen>
 </resources>

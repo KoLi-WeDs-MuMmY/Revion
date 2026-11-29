@@ -1,6 +1,7 @@
 package com.example.ui.home
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -30,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -53,6 +55,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -126,6 +129,9 @@ fun HomeCommandCenter(
     onConfirmHomeClockTagSelection: () -> Unit = {},
     onStartHomeClockUntagged: () -> Unit = {},
     onTogglePlannerUserTask: (String) -> Unit = {},
+    onAdjustDefaultFocusMinutes: (Int) -> Unit = {},
+    onAdjustDefaultBreakMinutes: (Int) -> Unit = {},
+    onOpenClockThemesSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val homeState = uiState.homeCommandState
@@ -191,6 +197,9 @@ fun HomeCommandCenter(
                 onConfirmHomeClockTagSelection = onConfirmHomeClockTagSelection,
                 onStartHomeClockUntagged = onStartHomeClockUntagged,
                 onTogglePlannerUserTask = onTogglePlannerUserTask,
+                onAdjustDefaultFocusMinutes = onAdjustDefaultFocusMinutes,
+                onAdjustDefaultBreakMinutes = onAdjustDefaultBreakMinutes,
+                onOpenClockThemesSettings = onOpenClockThemesSettings,
             )
         }
     }
@@ -222,6 +231,9 @@ private fun HomeCommandCanvas(
     onConfirmHomeClockTagSelection: () -> Unit,
     onStartHomeClockUntagged: () -> Unit,
     onTogglePlannerUserTask: (String) -> Unit,
+    onAdjustDefaultFocusMinutes: (Int) -> Unit,
+    onAdjustDefaultBreakMinutes: (Int) -> Unit,
+    onOpenClockThemesSettings: () -> Unit,
 ) {
     val tokens = GhickinTokens.colors
     val primaryBatch = uiState.primaryBatch
@@ -229,6 +241,15 @@ private fun HomeCommandCanvas(
     val analytics = uiState.liveHomeAnalytics
     val metrics = rememberScreenLayoutMetrics()
     var showLockedReminder by remember { mutableStateOf(false) }
+    var showQuickClockSettings by remember { mutableStateOf(false) }
+
+    val listState = rememberLazyListState()
+    val isBatchStatsCollapsed by remember {
+        derivedStateOf {
+            listState.firstVisibleItemIndex >= 2 ||
+                (listState.firstVisibleItemIndex == 1 && listState.firstVisibleItemScrollOffset > 200)
+        }
+    }
 
     val remainingLabel = if (analytics.remainingLectures > 0) {
         stringResource(R.string.home_analytics_remaining_format, analytics.remainingLectures)
@@ -254,12 +275,15 @@ private fun HomeCommandCanvas(
         contentAlignment = Alignment.TopCenter,
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = metrics.maxContentWidth),
             contentPadding = PaddingValues(
-                horizontal = metrics.horizontalPadding,
-                vertical = metrics.verticalPadding,
+                start = metrics.horizontalPadding,
+                end = metrics.horizontalPadding,
+                top = metrics.verticalPadding,
+                bottom = if (isWideLayout) metrics.verticalPadding + 16.dp else 108.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(effectiveSectionSpacing),
         ) {
@@ -359,7 +383,7 @@ private fun HomeCommandCanvas(
                 }
             }
 
-            // Section 1.2: Modern Rectangular 3D Flip-Clock Card + Today's Plan & Tasks Card
+            // Section 1.2: MINICOMP U2 Hardware Radio Watch + Interactive Home Planner Card
             item(key = "home_flip_clock_and_plan") {
                 val onPlayClick = {
                     if (uiState.studyTimerGroupState.isTimerActiveSession) {
@@ -381,6 +405,10 @@ private fun HomeCommandCanvas(
                             motionIntensity = uiState.settingsPrefs.motionIntensity,
                             onClickTagSelector = { onOpenHomeClockTagPicker(false) },
                             onClickPlayClock = onPlayClick,
+                            onOpenQuickClockSettings = { showQuickClockSettings = true },
+                            onOpenDailyPage = onOpenDailyPage,
+                            todayRevisionDone = homeState.todayRevisionCompleted,
+                            todayFlashcardsDone = homeState.todayFlashcardsCompleted,
                             modifier = Modifier.weight(0.48f),
                         )
                         HomeTodaysPlanTasksCard(
@@ -399,6 +427,10 @@ private fun HomeCommandCanvas(
                             motionIntensity = uiState.settingsPrefs.motionIntensity,
                             onClickTagSelector = { onOpenHomeClockTagPicker(false) },
                             onClickPlayClock = onPlayClick,
+                            onOpenQuickClockSettings = { showQuickClockSettings = true },
+                            onOpenDailyPage = onOpenDailyPage,
+                            todayRevisionDone = homeState.todayRevisionCompleted,
+                            todayFlashcardsDone = homeState.todayFlashcardsCompleted,
                         )
                         HomeTodaysPlanTasksCard(
                             plannerState = uiState.standalonePlannerState,
@@ -596,7 +628,84 @@ private fun HomeCommandCanvas(
             }
         }
 
-        // Cascading Batch -> Subject -> Chapter -> Lecture Picker Modal for Home Flip Clock
+        // Auto-Collapsed Pinned Batch Status Ribbon appearing smoothly on scroll (Update.pdf p. 2)
+        AnimatedVisibility(
+            visible = isBatchStatsCollapsed,
+            enter = fadeIn(tween(180)) + slideInVertically(spring(0.86f, 420f)) { -it },
+            exit = fadeOut(tween(140)) + slideOutVertically(tween(140)) { -it },
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .widthIn(max = metrics.maxContentWidth)
+                .padding(horizontal = metrics.horizontalPadding, vertical = 8.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = tokens.obsidianSurface.copy(alpha = 0.96f),
+                border = BorderStroke(1.dp, tokens.hairlineRest),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("home_collapsed_batch_ribbon"),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(primaryBatch.accentMood.accent),
+                        )
+                        Text(
+                            text = primaryBatch.name,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = tokens.inkPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            text = "${analytics.masteryPercent}% Mastery",
+                            style = MicroTagMono,
+                            color = tokens.themeAccent,
+                        )
+                        Text(
+                            text = "${analytics.completedLectures}/${analytics.totalLectures} Lec",
+                            style = MicroTagMono,
+                            color = tokens.inkSecondary,
+                        )
+                    }
+                }
+            }
+        }
+
+        // Quick Clock & Timer Settings Modal from Home's Radio Watch bezel ⚙ icon
+        if (showQuickClockSettings) {
+            HomeQuickClockSettingsDialog(
+                clockTheme = uiState.settingsPrefs.clockTheme,
+                defaultFocusMinutes = uiState.settingsPrefs.defaultFocusMinutes,
+                defaultBreakMinutes = uiState.settingsPrefs.defaultBreakMinutes,
+                onAdjustFocus = onAdjustDefaultFocusMinutes,
+                onAdjustBreak = onAdjustDefaultBreakMinutes,
+                onOpenFullClockThemesInSettings = onOpenClockThemesSettings,
+                onDismiss = { showQuickClockSettings = false },
+            )
+        }
+
+        // Cascading Batch -> Subject -> Chapter -> Lecture Picker Modal for Home Radio Watch
         if (uiState.homeClockTagPicker.isOpen) {
             HomeCascadingClockTagModal(
                 pickerState = uiState.homeClockTagPicker,

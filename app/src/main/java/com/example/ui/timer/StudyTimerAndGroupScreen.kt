@@ -232,12 +232,17 @@ fun StudyTimerAndGroupScreen(
                 mutableFloatStateOf(state.splitPosture.timerFraction)
             }
 
-            val targetFraction = if (isDragging) dragFraction else state.splitPosture.timerFraction
-            val animatedFraction by animateFloatAsState(
-                targetValue = targetFraction.coerceIn(0f, 1f),
+            // Spring-animate ONLY when at rest; track finger 1:1 during live drag for zero lag!
+            val animatedRestFraction by animateFloatAsState(
+                targetValue = state.splitPosture.timerFraction.coerceIn(0f, 1f),
                 animationSpec = motionIntensity.springSpec(),
                 label = "timerGroupSplitFraction",
             )
+            val animatedFraction = if (isDragging) {
+                dragFraction.coerceIn(0f, 1f)
+            } else {
+                animatedRestFraction
+            }
 
             val showTimerPane = animatedFraction > 0.04f
             val showGroupPane = animatedFraction < 0.96f
@@ -798,14 +803,12 @@ private fun TimerCenterDeck(
             }
         }
 
-        // Physical 3D Split-Flap Flip Clock (Isolated Leaf Composable!)
-        FlipClockReadoutLeaf(
+        // Active Clock Theme Stage (All 6 Clock Themes — selectable strictly in Settings -> Clock Theme)
+        ClockThemeStageLeaf(
             clockTickFlow = clockTickFlow,
             clockTheme = clockTheme,
             motionIntensity = motionIntensity,
-            tileSize = tileSize,
-            forceStopwatchFormat = state.mode == StudyTimerMode.STOPWATCH,
-            showSubLabels = !isCompactPane,
+            compactMode = isCompactPane || tileSize == FlipTileSize.COMPACT_HOME || tileSize == FlipTileSize.NARROW_SPLIT,
             modifier = Modifier.testTag("timer_flip_clock_display"),
         )
 
@@ -869,16 +872,16 @@ private fun TimerCenterDeck(
                 }
             }
 
-            // Custom Minutes / Seconds Adjuster Row (when idle)
+            // Custom Minutes / Seconds Adjuster Row (single crisp signs — no duplicate icons!)
             if (!state.isTimerActiveSession) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    CustomStepChip(label = "−5m", icon = Icons.Rounded.Remove) { onAdjustCustomTimerSeconds(-300) }
-                    CustomStepChip(label = "−30s", icon = Icons.Rounded.Remove) { onAdjustCustomTimerSeconds(-30) }
-                    CustomStepChip(label = "+30s", icon = Icons.Rounded.Add) { onAdjustCustomTimerSeconds(30) }
-                    CustomStepChip(label = "+5m", icon = Icons.Rounded.Add) { onAdjustCustomTimerSeconds(300) }
+                    CustomStepChip(label = "-5m") { onAdjustCustomTimerSeconds(-300) }
+                    CustomStepChip(label = "-30s") { onAdjustCustomTimerSeconds(-30) }
+                    CustomStepChip(label = "+30s") { onAdjustCustomTimerSeconds(30) }
+                    CustomStepChip(label = "+5m") { onAdjustCustomTimerSeconds(300) }
                 }
             }
         }
@@ -1060,32 +1063,25 @@ private fun TimerCenterDeck(
 @Composable
 private fun CustomStepChip(
     label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
     onClick: () -> Unit,
 ) {
     val tokens = GhickinTokens.colors
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(10.dp),
         color = tokens.obsidianSurface,
-        border = BorderStroke(1.dp, tokens.hairlineSubtle),
+        border = BorderStroke(1.dp, tokens.hairlineRest),
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick),
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(role = Role.Button, onClick = onClick),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            Icon(icon, contentDescription = null, tint = tokens.inkMuted, modifier = Modifier.size(12.dp))
-            Text(
-                text = label,
-                style = MicroTagMono,
-                color = tokens.inkSecondary,
-                maxLines = 1,
-                softWrap = false,
-            )
-        }
+        Text(
+            text = label,
+            style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
+            color = tokens.inkPrimary,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+        )
     }
 }
 
@@ -1110,77 +1106,106 @@ private fun SubjectsQuickStartSidebar(
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = "TODAY BY SUBJECT",
                     style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
-                    color = tokens.inkSecondary,
+                    color = tokens.inkPrimary,
                     maxLines = 1,
                     softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "Tap to start",
+                    text = "Tap ▷ to quick-start with subject tag",
                     style = MicroTagMono,
                     color = tokens.inkMuted,
                     maxLines = 1,
                     softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.weight(1f),
-            ) {
-                items(items = subjects, key = { it.id }) { subject ->
-                    val sec = todaySubjectSeconds[subject.name] ?: 0
-                    val isCurrent = activeSubjectName.equals(subject.name, ignoreCase = true)
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (isCurrent) subject.accentMood.accent.copy(alpha = 0.14f) else tokens.carbonSurface,
-                        border = BorderStroke(
-                            1.dp,
-                            if (isCurrent) subject.accentMood.accent.copy(alpha = 0.55f) else tokens.hairlineSubtle,
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .tactileScale()
-                            .clickable(role = Role.Button) { onQuickStartSubject(subject) }
-                            .testTag("timer_subject_quick_${subject.id}"),
-                    ) {
-                        Row(
+            if (subjects.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "Add subjects in Batches to quick-start tagged timers.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = tokens.inkMuted,
+                    )
+                }
+            } else {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    items(items = subjects, key = { it.id }) { subject ->
+                        val sec = todaySubjectSeconds[subject.name] ?: 0
+                        val isCurrent = activeSubjectName.equals(subject.name, ignoreCase = true)
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (isCurrent) subject.accentMood.accent.copy(alpha = 0.14f) else tokens.carbonSurface,
+                            border = BorderStroke(
+                                1.dp,
+                                if (isCurrent) subject.accentMood.accent.copy(alpha = 0.55f) else tokens.hairlineSubtle,
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                .clip(RoundedCornerShape(14.dp))
+                                .tactileScale()
+                                .clickable(role = Role.Button) { onQuickStartSubject(subject) }
+                                .testTag("timer_subject_quick_${subject.id}"),
                         ) {
-                            Box(
+                            Row(
                                 modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(subject.accentMood.accent),
-                            )
-                            Text(
-                                text = subject.name,
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                                color = tokens.inkPrimary,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Text(
-                                text = formatDurationCompactHm(sec),
-                                style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
-                                color = subject.accentMood.accent,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .clip(CircleShape)
+                                        .background(subject.accentMood.accent.copy(alpha = 0.18f)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.PlayArrow,
+                                        contentDescription = "Quick start ${subject.name}",
+                                        tint = subject.accentMood.accent,
+                                        modifier = Modifier.size(17.dp),
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = subject.name,
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                        color = tokens.inkPrimary,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = "${subject.chapters.size} chapters · Today",
+                                        style = MicroTagMono,
+                                        color = tokens.inkMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Text(
+                                    text = formatDurationCompactHm(sec),
+                                    style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
+                                    color = subject.accentMood.accent,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            }
                         }
                     }
                 }

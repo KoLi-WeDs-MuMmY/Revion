@@ -1,6 +1,7 @@
 package com.example.viewmodel
 
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.diagram.PrivateDiagramStore
@@ -36,6 +37,7 @@ import com.example.model.LoggedTopic
 import com.example.model.MaterialType
 import com.example.model.MistakeCategory
 import com.example.model.MotionIntensity
+import com.example.model.OnceDailyGateStage
 import com.example.model.PermissionRequestAction
 import com.example.model.PermissionVerdictPhase
 import com.example.model.Phase12MockData
@@ -46,6 +48,8 @@ import com.example.model.Phase161MockData
 import com.example.model.PlannerAiDecisionOutcome
 import com.example.model.PlannerAiGateActionType
 import com.example.model.PlannerAiGateRequest
+import com.example.model.PlannerAiProposalStatus
+import com.example.model.PlannerAiScheduleProposal
 import com.example.model.PlannerAiSideMessage
 import com.example.model.PlannerAppealOutcome
 import com.example.model.PlannerAppealRequest
@@ -62,6 +66,7 @@ import com.example.model.QuizAttemptSummary
 import com.example.model.QuizMode
 import com.example.model.RevisionQuizTabMode
 import com.example.model.RevisionQuizUiState
+import com.example.model.SettingsCategoryRoute
 import com.example.model.SettingsSectionTab
 import com.example.model.SpacedFlashcard
 import com.example.model.SpacedIntervalBucket
@@ -106,10 +111,31 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class WorkspaceViewModel(application: Application) : AndroidViewModel(application) {
 
     private val diagramStore = PrivateDiagramStore(application.applicationContext)
+    private val dailyGatePrefs = application.applicationContext.getSharedPreferences(
+        "ghickin_daily_gate_prefs",
+        Context.MODE_PRIVATE,
+    )
+
+    private fun todayDateKey(): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+    private fun isDailyGateCompletedToday(): Boolean =
+        dailyGatePrefs.getString("completed_date", null) == todayDateKey()
+
+    private fun markDailyGateCompletedToday() {
+        dailyGatePrefs.edit().putString("completed_date", todayDateKey()).apply()
+    }
+
+    private fun clearDailyGateCompletion() {
+        dailyGatePrefs.edit().remove("completed_date").apply()
+    }
 
     private val _uiState = MutableStateFlow(createInitialMockState())
     val uiState: StateFlow<WorkspaceUiState> = _uiState.asStateFlow()
@@ -131,6 +157,10 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun selectTab(tab: WorkspaceTab) {
         _uiState.update { state ->
+            // Strict Once-Daily Gate: cannot switch tabs until today's check-in finishes
+            if (state.onceDailyGateStage != OnceDailyGateStage.UNLOCKED_TODAY) {
+                return@update state
+            }
             // Vault-Only Lockout while manual Study Timer is active
             if (state.studyTimerGroupState.isManualTimerLocked &&
                 tab != WorkspaceTab.TIMER_GROUP &&
@@ -162,16 +192,71 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun selectAppTheme(theme: AppThemeId) {
-        _uiState.update { it.copy(appTheme = theme) }
+        _uiState.update { state ->
+            val updatedClock = if (state.settingsPrefs.autoPairClockWithTheme) {
+                ClockThemeId.defaultForAppTheme(theme)
+            } else {
+                state.settingsPrefs.clockTheme
+            }
+            state.copy(
+                appTheme = theme,
+                settingsPrefs = state.settingsPrefs.copy(clockTheme = updatedClock),
+            )
+        }
     }
 
-    fun openSettings() {
+    fun openSettings(initialRoute: SettingsCategoryRoute? = null) {
         if (_uiState.value.studyTimerGroupState.isManualTimerLocked) return
-        _uiState.update { it.copy(isSettingsOpen = true) }
+        if (_uiState.value.onceDailyGateStage != OnceDailyGateStage.UNLOCKED_TODAY) return
+        _uiState.update { state ->
+            state.copy(
+                isSettingsOpen = true,
+                settingsPrefs = state.settingsPrefs.copy(activeSettingsRoute = initialRoute),
+            )
+        }
     }
 
     fun closeSettings() {
-        _uiState.update { it.copy(isSettingsOpen = false) }
+        _uiState.update { state ->
+            state.copy(
+                isSettingsOpen = false,
+                settingsPrefs = state.settingsPrefs.copy(activeSettingsRoute = null),
+            )
+        }
+    }
+
+    fun navigateSettingsRoute(route: SettingsCategoryRoute?) {
+        _uiState.update { state ->
+            state.copy(
+                settingsPrefs = state.settingsPrefs.copy(activeSettingsRoute = route),
+            )
+        }
+    }
+
+    fun popSettingsRoute() {
+        _uiState.update { state ->
+            if (state.settingsPrefs.activeSettingsRoute != null) {
+                state.copy(settingsPrefs = state.settingsPrefs.copy(activeSettingsRoute = null))
+            } else {
+                state.copy(isSettingsOpen = false)
+            }
+        }
+    }
+
+    fun toggleAutoPairClockWithTheme(enabled: Boolean) {
+        _uiState.update { state ->
+            val nextClock = if (enabled) {
+                ClockThemeId.defaultForAppTheme(state.appTheme)
+            } else {
+                state.settingsPrefs.clockTheme
+            }
+            state.copy(
+                settingsPrefs = state.settingsPrefs.copy(
+                    autoPairClockWithTheme = enabled,
+                    clockTheme = nextClock,
+                ),
+            )
+        }
     }
 
     fun selectAccentMood(mood: AccentMood) {
@@ -1968,11 +2053,22 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
     fun completeTodayRevision() {
         completeAutoStudyTimerIfRunning()
         _uiState.update { state ->
+            val updatedHome = state.homeCommandState.copy(
+                todayRevisionCompleted = true,
+                activeDailyPage = null,
+            )
+            val nextGateStage = if (
+                state.onceDailyGateStage == OnceDailyGateStage.GATE_LOCKED &&
+                updatedHome.todayRevisionCompleted &&
+                updatedHome.todayFlashcardsCompleted
+            ) {
+                OnceDailyGateStage.IMPROVEMENTS_SUMMARY
+            } else {
+                state.onceDailyGateStage
+            }
             state.copy(
-                homeCommandState = state.homeCommandState.copy(
-                    todayRevisionCompleted = true,
-                    activeDailyPage = null,
-                ),
+                homeCommandState = updatedHome,
+                onceDailyGateStage = nextGateStage,
             )
         }
     }
@@ -2003,12 +2099,51 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
     fun completeTodayFlashcards() {
         completeAutoStudyTimerIfRunning()
         _uiState.update { state ->
+            val updatedHome = state.homeCommandState.copy(
+                todayFlashcardsCompleted = true,
+                activeDailyPage = null,
+                isActiveFlashcardFlipped = false,
+            )
+            val nextGateStage = if (
+                state.onceDailyGateStage == OnceDailyGateStage.GATE_LOCKED &&
+                updatedHome.todayRevisionCompleted &&
+                updatedHome.todayFlashcardsCompleted
+            ) {
+                OnceDailyGateStage.IMPROVEMENTS_SUMMARY
+            } else {
+                state.onceDailyGateStage
+            }
             state.copy(
+                homeCommandState = updatedHome,
+                onceDailyGateStage = nextGateStage,
+            )
+        }
+    }
+
+    fun finishImprovementsAndEnterHome() {
+        markDailyGateCompletedToday()
+        _uiState.update { state ->
+            state.copy(
+                onceDailyGateStage = OnceDailyGateStage.UNLOCKED_TODAY,
+                activeTab = WorkspaceTab.HOME,
+            )
+        }
+    }
+
+    fun replayDailyGatePreview() {
+        clearDailyGateCompletion()
+        _uiState.update { state ->
+            state.copy(
+                isSettingsOpen = false,
+                activeTab = WorkspaceTab.HOME,
+                onceDailyGateStage = OnceDailyGateStage.GATE_LOCKED,
                 homeCommandState = state.homeCommandState.copy(
-                    todayFlashcardsCompleted = true,
+                    todayRevisionCompleted = false,
+                    todayFlashcardsCompleted = false,
                     activeDailyPage = null,
                     isActiveFlashcardFlipped = false,
                 ),
+                settingsPrefs = state.settingsPrefs.copy(activeSettingsRoute = null),
             )
         }
     }
@@ -3692,27 +3827,158 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
                 tagLabel = "YOU",
             )
             val lower = clean.lowercase()
-            val replyText = when {
-                lower.contains("unlock") || lower.contains("edit") ->
-                    "To protect consistency, manual task edits are capped at ${p.manualEditCap}. Tap 'Ask AI to Re-Authorize' in the Tasks card if you need a fresh allowance, or use Appeal on any AI schedule block."
-                lower.contains("peak") || lower.contains("best") || lower.contains("focus") ->
-                    "Based on simulated RAG(2), your sharpest focus occurs during ${p.rag2.peakFocusWindow} (91% completion). Keep heavy numericals there and save passive flashcards for post-20:30."
-                lower.contains("light") || lower.contains("tired") || lower.contains("heavy") ->
-                    "If today feels heavy, tap Appeal on an evening block — I can trim 15 minutes or shift it into an earlier buffer without dropping your 20-day ${p.rag1.oneMonthAvgStudyHours}h/d simulated streak."
-                else ->
-                    "Zero-context check (Window #${p.windowSessionNumber}): You're at ${p.liveTaskCompletionPercent}% completion today. Simulated RAG(1) shows best retention when screen time stays below 4.0h — start your next block with the Flip Clock."
+            val pendingBlock = p.tasks.firstOrNull { !it.isCompleted } ?: p.tasks.firstOrNull()
+            val (replyText, proposal) = when {
+                lower.contains("light") || lower.contains("tired") || lower.contains("short") || lower.contains("heavy") -> {
+                    val target = p.tasks.lastOrNull { !it.isCompleted } ?: pendingBlock
+                    val nextDur = ((target?.durationMinutes ?: 55) - 15).coerceAtLeast(25)
+                    val prop = target?.let {
+                        PlannerAiScheduleProposal(
+                            id = "prop_$now",
+                            targetBlockId = it.id,
+                            summaryTitle = "Trim ${it.title} to ${nextDur}m",
+                            proposedTimeWindow = it.timeWindow,
+                            proposedDurationMinutes = nextDur,
+                            proposedSubject = it.subjectName,
+                            rationale = "Preserves your simulated 20-day ${p.rag1.oneMonthAvgStudyHours}h/d streak while easing late fatigue.",
+                        )
+                    }
+                    "I prepared a lighter timeline adjustment below. Accept to apply it directly to your live node timeline, or Reject to keep the current pacing." to prop
+                }
+                lower.contains("shift") || lower.contains("move") || lower.contains("later") || lower.contains("earlier") || lower.contains("reschedule") || lower.contains("edit") -> {
+                    val target = pendingBlock
+                    val shiftedWindow = if (lower.contains("earlier") || lower.contains("morning")) {
+                        "07:45 AM – 08:45 AM"
+                    } else {
+                        "06:30 PM – 07:30 PM"
+                    }
+                    val prop = target?.let {
+                        PlannerAiScheduleProposal(
+                            id = "prop_$now",
+                            targetBlockId = it.id,
+                            summaryTitle = "Reschedule ${it.title}",
+                            proposedTimeWindow = shiftedWindow,
+                            proposedDurationMinutes = it.durationMinutes,
+                            proposedSubject = it.subjectName,
+                            rationale = "Aligns with your simulated RAG(2) high-retention window (${p.rag2.peakFocusWindow}) with zero overlap.",
+                        )
+                    }
+                    "Proposed timeline shift ready. Tap Accept to update the node immediately on your planner timeline." to prop
+                }
+                lower.contains("add") || lower.contains("revision") || lower.contains("physics") || lower.contains("chem") || lower.contains("math") || lower.contains("bio") -> {
+                    val subject = when {
+                        lower.contains("chem") -> "Chemistry"
+                        lower.contains("math") -> "Maths"
+                        lower.contains("bio") -> "Biology"
+                        else -> "Physics"
+                    }
+                    val prop = PlannerAiScheduleProposal(
+                        id = "prop_$now",
+                        targetBlockId = null,
+                        summaryTitle = "$subject Rapid PYQ & Recall Sprint",
+                        proposedTimeWindow = "08:45 PM – 09:20 PM",
+                        proposedDurationMinutes = 35,
+                        proposedSubject = subject,
+                        rationale = "Slots a focused 35m buffer into your open evening node without exceeding your 4.0h screen cap.",
+                    )
+                    "I drafted a new 35-minute $subject node for tonight. Accept to insert it into your timeline or Reject to discard." to prop
+                }
+                else -> {
+                    val target = pendingBlock
+                    val prop = target?.let {
+                        PlannerAiScheduleProposal(
+                            id = "prop_$now",
+                            targetBlockId = it.id,
+                            summaryTitle = "Optimize ${it.title} for Peak Focus",
+                            proposedTimeWindow = "04:15 PM – 05:10 PM",
+                            proposedDurationMinutes = 55,
+                            proposedSubject = it.subjectName,
+                            rationale = "Zero-context check (Window #${p.windowSessionNumber}): aligns next pending node with simulated RAG(2) peak (${p.rag2.peakFocusWindow}).",
+                        )
+                    }
+                    "You're at ${p.liveTaskCompletionPercent}% completion today. I suggested a peak-window optimization below — Accept to update your timeline." to prop
+                }
             }
             val aiMsg = PlannerAiSideMessage(
                 id = "a_msg_${now + 1}",
                 isUser = false,
                 text = replyText,
                 tagLabel = "SIMULATED RAG(1)+RAG(2)",
+                proposal = proposal,
             )
             state.copy(
                 standalonePlannerState = p.copy(
                     aiSideMessages = p.aiSideMessages + userMsg + aiMsg,
                     aiSideComposerText = "",
                     zeroContextTurnCount = p.zeroContextTurnCount + 1,
+                ),
+            )
+        }
+    }
+
+    fun acceptPlannerAiProposal(messageId: String) {
+        _uiState.update { state ->
+            val p = state.standalonePlannerState
+            val msg = p.aiSideMessages.firstOrNull { it.id == messageId } ?: return@update state
+            val proposal = msg.proposal ?: return@update state
+            if (proposal.status != PlannerAiProposalStatus.PENDING) return@update state
+
+            val updatedTasks = if (proposal.targetBlockId != null) {
+                p.tasks.map { task ->
+                    if (task.id != proposal.targetBlockId) task else task.copy(
+                        timeWindow = proposal.proposedTimeWindow,
+                        durationMinutes = proposal.proposedDurationMinutes,
+                        priorityTag = "AI UPDATED",
+                        aiStatusNote = "Updated via AI Edit: ${proposal.rationale}",
+                    )
+                }
+            } else {
+                val mood = when (proposal.proposedSubject.lowercase()) {
+                    "chemistry" -> AccentMood.VIOLET
+                    "biology" -> AccentMood.EMERALD
+                    "maths", "mathematics" -> AccentMood.AMBER
+                    else -> AccentMood.CYAN
+                }
+                p.tasks + StandalonePlannerTask(
+                    id = "pt_ai_${System.currentTimeMillis()}",
+                    title = proposal.summaryTitle,
+                    subjectName = proposal.proposedSubject,
+                    accentMood = mood,
+                    timeWindow = proposal.proposedTimeWindow,
+                    durationMinutes = proposal.proposedDurationMinutes,
+                    priorityTag = "AI ADDED",
+                    isCompleted = false,
+                    aiStatusNote = proposal.rationale,
+                )
+            }
+
+            val updatedMsgs = p.aiSideMessages.map { m ->
+                if (m.id != messageId) m else m.copy(
+                    proposal = proposal.copy(status = PlannerAiProposalStatus.ACCEPTED),
+                )
+            }
+            state.copy(
+                standalonePlannerState = p.copy(
+                    tasks = updatedTasks,
+                    aiSideMessages = updatedMsgs,
+                    statusNotice = "Applied AI Edit: ${proposal.summaryTitle}",
+                ),
+            )
+        }
+    }
+
+    fun rejectPlannerAiProposal(messageId: String) {
+        _uiState.update { state ->
+            val p = state.standalonePlannerState
+            val updatedMsgs = p.aiSideMessages.map { m ->
+                if (m.id != messageId || m.proposal == null) m else m.copy(
+                    proposal = m.proposal.copy(status = PlannerAiProposalStatus.REJECTED),
+                )
+            }
+            state.copy(
+                standalonePlannerState = p.copy(
+                    aiSideMessages = updatedMsgs,
+                    statusNotice = "AI suggestion rejected — timeline unchanged.",
                 ),
             )
         }
@@ -3812,6 +4078,7 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
     fun confirmResetDemoState() {
         studyTimerJob?.cancel()
         examTimerJob?.cancel()
+        clearDailyGateCompletion()
         val fresh = createInitialMockState()
         _uiState.value = fresh
         _clockTick.value = LiveClockTick(
@@ -4702,6 +4969,19 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
             completeAutoStudyTimerIfRunning()
         }
         _uiState.update { state ->
+            // Strict Once-Daily Gate: Back closes an active revision/flashcard deck back to the gate, never bypassing it
+            if (state.onceDailyGateStage != OnceDailyGateStage.UNLOCKED_TODAY) {
+                return@update if (state.homeCommandState.activeDailyPage != null) {
+                    state.copy(
+                        homeCommandState = state.homeCommandState.copy(
+                            activeDailyPage = null,
+                            isActiveFlashcardFlipped = false,
+                        ),
+                    )
+                } else {
+                    state
+                }
+            }
             // If manual timer is running and user is inside Vault, Back returns directly to Timer
             if (state.studyTimerGroupState.isManualTimerLocked && state.activeTab == WorkspaceTab.VAULT) {
                 return@update state.copy(activeTab = WorkspaceTab.TIMER_GROUP)
@@ -4709,6 +4989,8 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
             when {
                 state.settingsPrefs.showResetDemoConfirmDialog ->
                     state.copy(settingsPrefs = state.settingsPrefs.copy(showResetDemoConfirmDialog = false))
+                state.isSettingsOpen && state.settingsPrefs.activeSettingsRoute != null ->
+                    state.copy(settingsPrefs = state.settingsPrefs.copy(activeSettingsRoute = null))
                 state.isSettingsOpen ->
                     state.copy(isSettingsOpen = false)
                 state.homeClockTagPicker.isOpen ->
@@ -5081,6 +5363,11 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
             standalonePlannerState = Phase163MockData.createInitialPlannerState(),
             studyTimerGroupState = Phase163MockData.createInitialTimerGroupState(),
             settingsRagHubState = Phase163MockData.createInitialSettingsRagHubState(),
+            onceDailyGateStage = if (isDailyGateCompletedToday()) {
+                OnceDailyGateStage.UNLOCKED_TODAY
+            } else {
+                OnceDailyGateStage.GATE_LOCKED
+            },
         )
     }
 }

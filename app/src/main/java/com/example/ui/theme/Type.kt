@@ -39,6 +39,7 @@ fun displayFontForTheme(theme: AppThemeId): FontFamily = when (theme) {
     AppThemeId.CLAUDE_EDITORIAL -> LoraFamily
     AppThemeId.PAPER_LIGHT -> LoraFamily
     AppThemeId.SLATE -> OutfitFamily
+    AppThemeId.NEBULA -> OutfitFamily
 }
 
 fun bodyFontForTheme(theme: AppThemeId): FontFamily = when (theme) {
@@ -46,6 +47,7 @@ fun bodyFontForTheme(theme: AppThemeId): FontFamily = when (theme) {
     AppThemeId.CLAUDE_EDITORIAL -> PlusJakartaSansFamily
     AppThemeId.PAPER_LIGHT -> PlusJakartaSansFamily
     AppThemeId.SLATE -> InterFamily
+    AppThemeId.NEBULA -> PlusJakartaSansFamily
 }
 
 fun typographyForTheme(theme: AppThemeId): Typography {

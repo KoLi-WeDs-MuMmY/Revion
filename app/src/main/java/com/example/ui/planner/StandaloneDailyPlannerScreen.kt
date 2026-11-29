@@ -66,8 +66,12 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import com.example.model.AppRagFileId
 import com.example.model.MotionIntensity
+import com.example.model.PlannerAiProposalStatus
+import com.example.model.PlannerAiScheduleProposal
 import com.example.model.PlannerAiSideMessage
 import com.example.model.PlannerAppealOutcome
 import com.example.model.PlannerHeatmapDay
@@ -80,6 +84,7 @@ import com.example.ui.theme.AccentMood
 import com.example.ui.theme.GhickinTokens
 import com.example.ui.theme.MicroTagMono
 import com.example.ui.theme.rememberScreenLayoutMetrics
+import com.example.ui.tutor.AnimatedThemeBrandLogo
 
 /**
  * Phase 1.6.4 Materialized Daily Planner:
@@ -116,6 +121,8 @@ fun StandaloneDailyPlannerScreen(
     onRequestAiReauthorizeManualEdits: () -> Unit,
     onUpdateAiSideComposer: (String) -> Unit,
     onSendAiSidePrompt: (String) -> Unit,
+    onAcceptAiProposal: (String) -> Unit = {},
+    onRejectAiProposal: (String) -> Unit = {},
     onDismissStatusNotice: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -124,6 +131,7 @@ fun StandaloneDailyPlannerScreen(
 
     var showAddTaskDialog by remember { mutableStateOf(false) }
     var editingUserTask by remember { mutableStateOf<PlannerUserTask?>(null) }
+    var expandedNodeId by remember { mutableStateOf<String?>(null) }
 
     val landscapeAiWeight by animateFloatAsState(
         targetValue = if (isWideLayout && state.isAiSidePanelOpen) 0.28f else 0f,
@@ -143,8 +151,10 @@ fun StandaloneDailyPlannerScreen(
                     .weight((1f - landscapeAiWeight).coerceAtLeast(0.70f))
                     .fillMaxHeight(),
                 contentPadding = PaddingValues(
-                    horizontal = metrics.horizontalPadding,
-                    vertical = metrics.verticalPadding,
+                    start = metrics.horizontalPadding,
+                    end = metrics.horizontalPadding,
+                    top = metrics.verticalPadding,
+                    bottom = if (isWideLayout) metrics.verticalPadding + 18.dp else 108.dp,
                 ),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
@@ -203,7 +213,7 @@ fun StandaloneDailyPlannerScreen(
                     )
                 }
 
-                // 3. AI-Scheduled Timeline Header (Appeal-Only Governance)
+                // 3. Interactive Vertical Node Timeline Header (Update.pdf p. 2)
                 item(key = "planner_ai_schedule_header") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -212,33 +222,39 @@ fun StandaloneDailyPlannerScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Today's AI Schedule",
+                                text = "Interactive Node Timeline",
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 color = tokens.inkPrimary,
                             )
                             Text(
-                                text = "AI-governed peak blocks · Tap Appeal to request a change",
+                                text = "Tap any time node to expand segment tasks · Tap Edit for AI changes",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = tokens.inkMuted,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
+                        Spacer(Modifier.width(8.dp))
                         Surface(
-                            shape = RoundedCornerShape(9.dp),
-                            color = tokens.carbonSurface,
-                            border = BorderStroke(1.dp, tokens.hairlineRest),
+                            shape = RoundedCornerShape(10.dp),
+                            color = tokens.primaryCta,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .minimumInteractiveComponentSize()
+                                .tactileScale()
+                                .clickable(role = Role.Button) { onSetAiSidePanelOpen(true) }
+                                .testTag("planner_timeline_edit_button"),
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
                             ) {
-                                Icon(Icons.Rounded.Shield, contentDescription = null, tint = AccentMood.EMERALD.accent, modifier = Modifier.size(13.dp))
+                                Icon(Icons.Rounded.Edit, contentDescription = "Edit schedule with AI", tint = tokens.onPrimaryCta, modifier = Modifier.size(14.dp))
                                 Text(
-                                    text = "AI-ONLY",
+                                    text = "Edit",
                                     style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
-                                    color = AccentMood.EMERALD.accent,
+                                    color = tokens.onPrimaryCta,
                                     maxLines = 1,
                                     softWrap = false,
                                 )
@@ -247,11 +263,27 @@ fun StandaloneDailyPlannerScreen(
                     }
                 }
 
-                // Schedule Block Cards (stable keys)
-                items(items = state.tasks, key = { it.id }) { block ->
-                    AiScheduleBlockCard(
+                // Expandable Vertical Node Timeline Items (○ —— X AM -> Y AM segment)
+                items(
+                    items = state.tasks,
+                    key = { it.id },
+                ) { block ->
+                    val index = state.tasks.indexOf(block)
+                    val isLast = index == state.tasks.lastIndex
+                    val isExpanded = expandedNodeId == block.id
+                    val segmentTasks = state.userTasks.filter {
+                        it.subjectName.equals(block.subjectName, ignoreCase = true)
+                    }
+                    ExpandableTimelineNodeCard(
                         block = block,
+                        isLast = isLast,
+                        isExpanded = isExpanded,
+                        segmentUserTasks = segmentTasks,
+                        onToggleExpand = {
+                            expandedNodeId = if (isExpanded) null else block.id
+                        },
                         onToggleDone = { onToggleScheduleBlockCompleted(block.id) },
+                        onToggleSegmentTask = onToggleUserTaskCompleted,
                         onAppeal = { onOpenAppealForBlock(block) },
                     )
                 }
@@ -341,6 +373,8 @@ fun StandaloneDailyPlannerScreen(
                     onClose = { onSetAiSidePanelOpen(false) },
                     onUpdateComposer = onUpdateAiSideComposer,
                     onSendPrompt = onSendAiSidePrompt,
+                    onAcceptProposal = onAcceptAiProposal,
+                    onRejectProposal = onRejectAiProposal,
                     onReauthorizeEdits = onRequestAiReauthorizeManualEdits,
                     modifier = Modifier
                         .weight(landscapeAiWeight)
@@ -381,9 +415,11 @@ fun StandaloneDailyPlannerScreen(
                     onClose = { onSetAiSidePanelOpen(false) },
                     onUpdateComposer = onUpdateAiSideComposer,
                     onSendPrompt = onSendAiSidePrompt,
+                    onAcceptProposal = onAcceptAiProposal,
+                    onRejectProposal = onRejectAiProposal,
                     onReauthorizeEdits = onRequestAiReauthorizeManualEdits,
                     modifier = Modifier
-                        .fillMaxWidth(0.84f)
+                        .fillMaxWidth(0.86f)
                         .fillMaxHeight()
                         .testTag("planner_portrait_ai_drawer"),
                 )
@@ -456,13 +492,17 @@ private fun PlannerMaterialHeader(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Daily Planner",
-                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                    style = if (isWideLayout && !state.isAiSidePanelOpen) {
+                        MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold)
+                    } else {
+                        MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                    },
                     color = tokens.inkPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "Peak window ${state.rag2.peakFocusWindow}",
+                    text = "Peak ${state.rag2.peakFocusWindow}",
                     style = MaterialTheme.typography.bodySmall,
                     color = tokens.inkSecondary,
                     maxLines = 1,
@@ -723,126 +763,235 @@ private fun PlannerProgressAndHeatmapCard(
 }
 
 @Composable
-private fun AiScheduleBlockCard(
+private fun ExpandableTimelineNodeCard(
     block: StandalonePlannerTask,
+    isLast: Boolean,
+    isExpanded: Boolean,
+    segmentUserTasks: List<PlannerUserTask>,
+    onToggleExpand: () -> Unit,
     onToggleDone: () -> Unit,
+    onToggleSegmentTask: (String) -> Unit,
     onAppeal: () -> Unit,
 ) {
     val tokens = GhickinTokens.colors
     val accent = block.accentMood.accent
+    val startTimeLabel = remember(block.timeWindow) {
+        block.timeWindow.substringBefore("–").substringBefore("-").trim()
+    }
 
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = tokens.carbonSurface,
-        border = BorderStroke(
-            1.dp,
-            if (block.isCompleted) AccentMood.EMERALD.accent.copy(alpha = 0.35f) else tokens.hairlineRest,
-        ),
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("planner_ai_block_${block.id}"),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.Top,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        // Left Time Label + Vertical Node & Connector Line (X AM ○ ——)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.width(64.dp),
         ) {
+            Text(
+                text = startTimeLabel,
+                style = MicroTagMono.copy(fontWeight = FontWeight.Bold, fontSize = 10.sp),
+                color = if (isExpanded) tokens.themeAccent else accent,
+                maxLines = 1,
+                softWrap = false,
+            )
+            Spacer(Modifier.height(6.dp))
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(if (isExpanded) 14.dp else 11.dp)
                     .clip(CircleShape)
-                    .clickable(role = Role.Checkbox, onClick = onToggleDone)
-                    .testTag("planner_block_check_${block.id}"),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = if (block.isCompleted) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
-                    contentDescription = "Mark block complete",
-                    tint = if (block.isCompleted) AccentMood.EMERALD.accent else accent,
-                    modifier = Modifier.size(22.dp),
+                    .background(if (block.isCompleted) AccentMood.EMERALD.accent else accent)
+                    .clickable(onClick = onToggleExpand),
+            )
+            if (!isLast) {
+                Box(
+                    modifier = Modifier
+                        .width(2.dp)
+                        .height(if (isExpanded) 132.dp else 56.dp)
+                        .background(if (isExpanded) accent.copy(alpha = 0.65f) else tokens.hairlineRest),
                 )
             }
+        }
 
+        // Right Interactive Node Card expanding smoothly on tap
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = tokens.carbonSurface,
+            border = BorderStroke(
+                1.dp,
+                when {
+                    isExpanded -> tokens.themeAccent.copy(alpha = 0.7f)
+                    block.isCompleted -> AccentMood.EMERALD.accent.copy(alpha = 0.35f)
+                    else -> tokens.hairlineRest
+                },
+            ),
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(16.dp))
+                .clickable(onClick = onToggleExpand),
+        ) {
             Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(
-                        text = block.timeWindow,
-                        style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
-                        color = accent,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                    Text(
-                        text = "· ${block.durationMinutes}m · ${block.subjectName}",
-                        style = MicroTagMono,
-                        color = tokens.inkMuted,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .clickable(role = Role.Checkbox, onClick = onToggleDone)
+                            .testTag("planner_block_check_${block.id}"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (block.isCompleted) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                            contentDescription = "Mark block complete",
+                            tint = if (block.isCompleted) AccentMood.EMERALD.accent else accent,
+                            modifier = Modifier.size(21.dp),
+                        )
+                    }
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "${block.timeWindow} · ${block.durationMinutes}m",
+                            style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
+                            color = accent,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = block.title,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                textDecoration = if (block.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
+                            ),
+                            color = if (block.isCompleted) tokens.inkMuted else tokens.inkPrimary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+
+                    Icon(
+                        imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = if (isExpanded) "Collapse timeline node" else "Expand timeline node",
+                        tint = tokens.inkMuted,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
-                Text(
-                    text = block.title,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        textDecoration = if (block.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
-                    ),
-                    color = if (block.isCompleted) tokens.inkMuted else tokens.inkPrimary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = block.aiStatusNote,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = tokens.inkSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
 
-            // Appeal CTA (No free overwriting of AI schedule)
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = tokens.obsidianSurface,
-                border = BorderStroke(1.dp, tokens.hairlineRest),
-                modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .minimumInteractiveComponentSize()
-                    .tactileScale()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = ripple(color = tokens.themeAccent),
-                        role = Role.Button,
-                        onClick = onAppeal,
-                    )
-                    .testTag("planner_appeal_btn_${block.id}"),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Gavel,
-                        contentDescription = "Appeal block",
-                        tint = tokens.themeAccent,
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Text(
-                        text = "Appeal",
-                        style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
-                        color = tokens.inkPrimary,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
+                // Expanded Segment Details: AI rationale + nested segment tasks + Appeal CTA
+                AnimatedVisibility(visible = isExpanded) {
+                    Column(
+                        modifier = Modifier.padding(top = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = block.aiStatusNote,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = tokens.inkSecondary,
+                        )
+
+                        if (segmentUserTasks.isNotEmpty()) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = tokens.obsidianSurface,
+                                border = BorderStroke(1.dp, tokens.hairlineSubtle),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Text(
+                                        text = "TASKS IN THIS SEGMENT (${segmentUserTasks.size})",
+                                        style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
+                                        color = tokens.inkMuted,
+                                    )
+                                    segmentUserTasks.forEach { st ->
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .clickable { onToggleSegmentTask(st.id) }
+                                                .padding(vertical = 3.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                        ) {
+                                            Icon(
+                                                imageVector = if (st.isCompleted) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                                                contentDescription = "Toggle segment task",
+                                                tint = if (st.isCompleted) AccentMood.EMERALD.accent else accent,
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                            Text(
+                                                text = st.title,
+                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                    textDecoration = if (st.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
+                                                ),
+                                                color = if (st.isCompleted) tokens.inkMuted else tokens.inkPrimary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            Text(
+                                                text = "${st.durationMinutes}m",
+                                                style = MicroTagMono,
+                                                color = tokens.inkMuted,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "${block.subjectName} · ${block.priorityTag}",
+                                style = MicroTagMono,
+                                color = tokens.inkMuted,
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = tokens.obsidianSurface,
+                                border = BorderStroke(1.dp, tokens.hairlineRest),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable(role = Role.Button, onClick = onAppeal)
+                                    .testTag("planner_appeal_btn_${block.id}"),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Gavel,
+                                        contentDescription = "Appeal block",
+                                        tint = tokens.themeAccent,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                    Text(
+                                        text = "Appeal",
+                                        style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
+                                        color = tokens.inkPrimary,
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1029,6 +1178,8 @@ private fun PlannerZeroContextAiPanel(
     onClose: () -> Unit,
     onUpdateComposer: (String) -> Unit,
     onSendPrompt: (String) -> Unit,
+    onAcceptProposal: (String) -> Unit,
+    onRejectProposal: (String) -> Unit,
     onReauthorizeEdits: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1045,23 +1196,23 @@ private fun PlannerZeroContextAiPanel(
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            // Drawer Header
+            // Drawer Header with GHICKIN Brand Logo
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = tokens.themeAccent, modifier = Modifier.size(18.dp))
+                AnimatedThemeBrandLogo(size = 24.dp)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "AI Planner",
+                        text = "GHICKIN AI Edit",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         color = tokens.inkPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = "Win #${state.windowSessionNumber} · ${state.zeroContextTurnCount} turns · Zero carryover",
+                        text = "Win #${state.windowSessionNumber} · Zero carryover",
                         style = MicroTagMono.copy(fontSize = 9.sp),
                         color = tokens.inkMuted,
                         maxLines = 1,
@@ -1090,7 +1241,7 @@ private fun PlannerZeroContextAiPanel(
                 }
             }
 
-            // Quick Action Chips
+            // Quick Edit Prompt Chips
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1102,14 +1253,31 @@ private fun PlannerZeroContextAiPanel(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(8.dp))
-                        .clickable { onSendPrompt("Re-balance my remaining blocks around evening peak") },
+                        .clickable { onSendPrompt("Shift my next block to evening peak") },
                 ) {
                     Text(
-                        text = "Re-balance",
+                        text = "Shift Peak",
                         style = MicroTagMono,
                         color = tokens.inkPrimary,
                         maxLines = 1,
-                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = tokens.carbonSurface,
+                    border = BorderStroke(1.dp, tokens.hairlineSubtle),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onSendPrompt("Make tonight lighter by 15m") },
+                ) {
+                    Text(
+                        text = "Lighter -15m",
+                        style = MicroTagMono,
+                        color = tokens.inkPrimary,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                     )
@@ -1125,11 +1293,10 @@ private fun PlannerZeroContextAiPanel(
                             .clickable(onClick = onReauthorizeEdits),
                     ) {
                         Text(
-                            text = "Unlock Edits",
+                            text = "Unlock",
                             style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
                             color = AccentMood.EMERALD.accent,
                             maxLines = 1,
-                            softWrap = false,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                         )
@@ -1137,7 +1304,7 @@ private fun PlannerZeroContextAiPanel(
                 }
             }
 
-            // Zero-Context Message List (stable keys)
+            // Zero-Context Message List with Inline Accept/Reject Schedule Proposals
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
@@ -1145,11 +1312,15 @@ private fun PlannerZeroContextAiPanel(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(items = state.aiSideMessages, key = { it.id }) { msg ->
-                    AiSideBubble(msg = msg)
+                    AiSideBubble(
+                        msg = msg,
+                        onAcceptProposal = { onAcceptProposal(msg.id) },
+                        onRejectProposal = { onRejectProposal(msg.id) },
+                    )
                 }
             }
 
-            // Compact Composer
+            // Bottom Composer
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1158,7 +1329,7 @@ private fun PlannerZeroContextAiPanel(
                 OutlinedTextField(
                     value = state.aiSideComposerText,
                     onValueChange = onUpdateComposer,
-                    placeholder = { Text("Ask AI Planner...", style = MaterialTheme.typography.bodySmall) },
+                    placeholder = { Text("Ask AI to edit plan...", style = MaterialTheme.typography.bodySmall) },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = tokens.themeAccent,
@@ -1197,7 +1368,11 @@ private fun PlannerZeroContextAiPanel(
 }
 
 @Composable
-private fun AiSideBubble(msg: PlannerAiSideMessage) {
+private fun AiSideBubble(
+    msg: PlannerAiSideMessage,
+    onAcceptProposal: () -> Unit,
+    onRejectProposal: () -> Unit,
+) {
     val tokens = GhickinTokens.colors
     Surface(
         shape = RoundedCornerShape(12.dp),
@@ -1207,7 +1382,7 @@ private fun AiSideBubble(msg: PlannerAiSideMessage) {
     ) {
         Column(
             modifier = Modifier.padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
                 text = msg.tagLabel,
@@ -1221,6 +1396,118 @@ private fun AiSideBubble(msg: PlannerAiSideMessage) {
                 style = MaterialTheme.typography.bodySmall,
                 color = tokens.inkPrimary,
             )
+
+            // Inline AI Change Proposal Card (Accept -> mutates live timeline | Reject -> discards)
+            msg.proposal?.let { proposal ->
+                AiProposalInlineCard(
+                    proposal = proposal,
+                    onAccept = onAcceptProposal,
+                    onReject = onRejectProposal,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AiProposalInlineCard(
+    proposal: PlannerAiScheduleProposal,
+    onAccept: () -> Unit,
+    onReject: () -> Unit,
+) {
+    val tokens = GhickinTokens.colors
+    val statusAccent = when (proposal.status) {
+        PlannerAiProposalStatus.PENDING -> tokens.themeAccent
+        PlannerAiProposalStatus.ACCEPTED -> AccentMood.EMERALD.accent
+        PlannerAiProposalStatus.REJECTED -> tokens.inkMuted
+    }
+
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = tokens.obsidianSurface,
+        border = BorderStroke(1.dp, statusAccent.copy(alpha = 0.55f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("planner_ai_proposal_${proposal.id}"),
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = proposal.summaryTitle,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                color = tokens.inkPrimary,
+            )
+            Text(
+                text = "${proposal.proposedTimeWindow} · ${proposal.proposedDurationMinutes}m · ${proposal.proposedSubject}",
+                style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
+                color = statusAccent,
+            )
+            Text(
+                text = proposal.rationale,
+                style = MaterialTheme.typography.labelSmall,
+                color = tokens.inkSecondary,
+            )
+
+            when (proposal.status) {
+                PlannerAiProposalStatus.PENDING -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = AccentMood.EMERALD.accent,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(role = Role.Button, onClick = onAccept)
+                                .testTag("planner_proposal_accept_${proposal.id}"),
+                        ) {
+                            Text(
+                                text = "Accept",
+                                style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
+                                color = Color(0xFF06120B),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.padding(vertical = 8.dp),
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = tokens.carbonSurface,
+                            border = BorderStroke(1.dp, tokens.hairlineRest),
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(role = Role.Button, onClick = onReject)
+                                .testTag("planner_proposal_reject_${proposal.id}"),
+                        ) {
+                            Text(
+                                text = "Reject",
+                                style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
+                                color = tokens.inkSecondary,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.padding(vertical = 8.dp),
+                            )
+                        }
+                    }
+                }
+                PlannerAiProposalStatus.ACCEPTED -> {
+                    Text(
+                        text = "✓ Applied to live timeline",
+                        style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
+                        color = AccentMood.EMERALD.accent,
+                    )
+                }
+                PlannerAiProposalStatus.REJECTED -> {
+                    Text(
+                        text = "✕ Suggestion discarded",
+                        style = MicroTagMono,
+                        color = tokens.inkMuted,
+                    )
+                }
+            }
         }
     }
 }

@@ -1,5 +1,10 @@
 package com.example.ui.home
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,11 +31,12 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Label
+import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
-import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -38,20 +44,26 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.model.ClockThemeId
+import com.example.model.DailyPageRoute
 import com.example.model.HomeClockTagPickerState
 import com.example.model.LiveClockTick
 import com.example.model.MotionIntensity
@@ -64,16 +76,16 @@ import com.example.ui.components.tactileScale
 import com.example.ui.theme.AccentMood
 import com.example.ui.theme.GhickinTokens
 import com.example.ui.theme.MicroTagMono
-import com.example.ui.timer.FlipClockReadoutLeaf
-import com.example.ui.timer.FlipTileSize
+import com.example.ui.timer.HardwareRadioU2ClockInstrument
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Modern Rectangular Pomodoro Desk-Clock Card on Home:
- * - Styled in the user's active Flip-Clock Theme from Settings.
- * - Uses isolated FlipClockReadoutLeaf so Home never recomposes on 1s ticks.
- * - Clicking Play opens the cascading Batch -> Subject -> Chapter -> Lecture picker
- *   and launches Full-Screen Clock Mode (collapsing navigation chrome until Stop).
+ * 1.7.0 Home Hardware Radio-Style Watch Card ("MINICOMP U2") — Update.pdf pp. 2-4:
+ * - Sculpted hardware audio-compressor watch inspired by the attached reference photo.
+ * - Bezel ⚙ icon opens Quick Clock & Timer Settings directly.
+ * - Illuminated Play key opens cascading Batch -> Subject -> Chapter -> Lecture picker
+ *   and launches Full-Screen Focus.
+ * - Compact Today's Revision & Today's Flashcards quick pills sit cleanly beneath the watch.
  */
 @Composable
 fun HomeRectangularFlipClockCard(
@@ -83,62 +95,73 @@ fun HomeRectangularFlipClockCard(
     motionIntensity: MotionIntensity,
     onClickTagSelector: () -> Unit,
     onClickPlayClock: () -> Unit,
+    onOpenQuickClockSettings: () -> Unit = {},
+    onOpenDailyPage: ((DailyPageRoute) -> Unit)? = null,
+    todayRevisionDone: Boolean = false,
+    todayFlashcardsDone: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val tokens = GhickinTokens.colors
-    val palette = clockTheme.palette
-    val tagLabel = buildString {
+    val tagLabel = remember(timerState.activeSubjectName, timerState.syncedLectureTitle) {
         if (timerState.activeSubjectName != null) {
-            append(timerState.activeSubjectName)
-            timerState.syncedLectureTitle?.let { append(" · $it") }
+            buildString {
+                append(timerState.activeSubjectName)
+                timerState.syncedLectureTitle?.let { append(" · $it") }
+            }
         } else {
-            append("Untagged · Tap Play to choose")
+            "Untagged · Tap Play"
         }
     }
 
-    Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = tokens.carbonSurface,
-        border = BorderStroke(1.dp, tokens.hairlineRest),
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .testTag("home_rectangular_flip_clock_card"),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Column(
+        // Tactile MINICOMP U2 Hardware Radio Watch
+        HardwareRadioU2ClockInstrument(
+            clockTickFlow = clockTickFlow,
+            compactMode = true,
+            tagLabel = timerState.activeSubjectName ?: "DEFAULT",
+            onPrimaryAction = onClickPlayClock,
+            onOpenQuickSettings = onOpenQuickClockSettings,
+        )
+
+        // Tag Lecture Strip + Clock Theme Indicator
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = tokens.carbonSurface,
+            border = BorderStroke(1.dp, tokens.hairlineRest),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .clip(RoundedCornerShape(14.dp))
+                .clickable(role = Role.Button, onClick = onClickTagSelector)
+                .testTag("home_clock_tag_button"),
         ) {
-            // Header Row
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Icon(
+                    imageVector = Icons.Rounded.Label,
+                    contentDescription = "Tag lecture",
+                    tint = if (timerState.activeSubjectName != null) timerState.activeSubjectMood.accent else tokens.inkMuted,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = tagLabel,
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                    color = tokens.inkPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Schedule,
-                        contentDescription = null,
-                        tint = palette.accentColor,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        text = "FOCUS DESK CLOCK",
-                        style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
-                        color = tokens.inkSecondary,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
+                )
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(7.dp),
                     color = tokens.obsidianSurface,
                     border = BorderStroke(1.dp, tokens.hairlineSubtle),
                 ) {
@@ -147,142 +170,97 @@ fun HomeRectangularFlipClockCard(
                         style = MicroTagMono,
                         color = tokens.inkMuted,
                         maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
                     )
                 }
             }
+        }
 
-            // Rectangular Split-Flap Flip Clock Readout (Isolated Leaf!)
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
-                FlipClockReadoutLeaf(
-                    clockTickFlow = clockTickFlow,
-                    clockTheme = clockTheme,
-                    motionIntensity = motionIntensity,
-                    tileSize = FlipTileSize.COMPACT_HOME,
-                    showSubLabels = true,
-                )
-            }
-
-            // Active Subject / Lecture Tag Indicator
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(7.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (timerState.activeSubjectName != null) timerState.activeSubjectMood.accent else tokens.inkMuted,
-                        ),
-                )
-                Text(
-                    text = tagLabel,
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                    color = tokens.inkSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            // Actions Row: Tag Subject/Lecture + Play (Full-Screen Launch)
+        // Revision & Flashcards Quick Pills tucked cleanly beneath the Radio Watch (Update.pdf p. 2)
+        if (onOpenDailyPage != null) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = tokens.obsidianSurface,
-                    border = BorderStroke(1.dp, tokens.hairlineRest),
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .minimumInteractiveComponentSize()
-                        .tactileScale()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = ripple(color = tokens.inkPrimary),
-                            role = Role.Button,
-                            onClick = onClickTagSelector,
-                        )
-                        .testTag("home_clock_tag_button"),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 11.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Label,
-                            contentDescription = "Tag Subject or Lecture",
-                            tint = tokens.inkSecondary,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = "Tag Lecture",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = tokens.inkPrimary,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = tokens.primaryCta,
-                    modifier = Modifier
-                        .weight(1.15f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .minimumInteractiveComponentSize()
-                        .tactileScale()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = ripple(color = tokens.onPrimaryCta),
-                            role = Role.Button,
-                            onClick = onClickPlayClock,
-                        )
-                        .testTag("home_clock_play_button"),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = if (timerState.isTimerActiveSession) Icons.Rounded.Fullscreen else Icons.Rounded.PlayArrow,
-                            contentDescription = "Start Focus Clock",
-                            tint = tokens.onPrimaryCta,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(5.dp))
-                        Text(
-                            text = if (timerState.isTimerActiveSession) "Full Screen" else "Play Focus",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            color = tokens.onPrimaryCta,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    }
-                }
+                RadioWatchDailyPill(
+                    label = "Revision",
+                    done = todayRevisionDone,
+                    icon = Icons.Rounded.MenuBook,
+                    accent = tokens.themeAccent,
+                    testTag = "home_watch_revision_pill",
+                    onClick = { onOpenDailyPage(DailyPageRoute.TODAY_REVISION) },
+                    modifier = Modifier.weight(1f),
+                )
+                RadioWatchDailyPill(
+                    label = "Flashcards",
+                    done = todayFlashcardsDone,
+                    icon = Icons.Rounded.Style,
+                    accent = AccentMood.AMBER.accent,
+                    testTag = "home_watch_flashcards_pill",
+                    onClick = { onOpenDailyPage(DailyPageRoute.TODAY_FLASHCARDS) },
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
 }
 
+@Composable
+private fun RadioWatchDailyPill(
+    label: String,
+    done: Boolean,
+    icon: ImageVector,
+    accent: Color,
+    testTag: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = GhickinTokens.colors
+    val effectiveAccent = if (done) tokens.semanticSuccess else accent
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = tokens.carbonSurface,
+        border = BorderStroke(1.dp, if (done) effectiveAccent.copy(alpha = 0.5f) else tokens.hairlineRest),
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .minimumInteractiveComponentSize()
+            .tactileScale()
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag(testTag),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            Icon(
+                imageVector = if (done) Icons.Rounded.CheckCircle else icon,
+                contentDescription = label,
+                tint = effectiveAccent,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = tokens.inkPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = if (done) "DONE" else "OPEN",
+                style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
+                color = effectiveAccent,
+            )
+        }
+    }
+}
+
 /**
- * Clean, Airy "Today's Plan & Tasks" Card on Home:
- * - Next 2–3 scheduled AI blocks (time + title + subject tag)
- * - Quick Task checklist (up to 4 tasks with working checkboxes + completion bar)
- * - One-tap "Open Planner" action
+ * 1.7.0 Interactive Home Planner Card (Update.pdf p. 2):
+ * - Displays a mini vertical node timeline (○ — ○ — ○) of today's plan.
+ * - Includes a corner Tasks toggle flipping seamlessly between Timeline Nodes
+ *   and Tasks due in the live phase of today.
  */
 @Composable
 fun HomeTodaysPlanTasksCard(
@@ -292,12 +270,13 @@ fun HomeTodaysPlanTasksCard(
     modifier: Modifier = Modifier,
 ) {
     val tokens = GhickinTokens.colors
-    val nextBlocks = remember(plannerState.tasks) {
-        val upcoming = plannerState.tasks.filterNot { it.isCompleted }
-        (if (upcoming.isNotEmpty()) upcoming else plannerState.tasks).take(3)
+    var showLivePhaseTasks by remember { mutableStateOf(false) }
+
+    val timelineNodes = remember(plannerState.tasks) {
+        plannerState.tasks.take(4)
     }
-    val visibleTasks = remember(plannerState.userTasks) {
-        plannerState.userTasks.take(4)
+    val livePhaseTasks = remember(plannerState.userTasks) {
+        plannerState.userTasks.take(5)
     }
     val doneCount = plannerState.userTasks.count { it.isCompleted }
     val totalCount = plannerState.userTasks.size.coerceAtLeast(1)
@@ -316,7 +295,7 @@ fun HomeTodaysPlanTasksCard(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // Card Header
+            // Card Header + Corner Tasks Toggle
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -324,7 +303,7 @@ fun HomeTodaysPlanTasksCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
                     modifier = Modifier.weight(1f),
                 ) {
                     Icon(
@@ -334,151 +313,375 @@ fun HomeTodaysPlanTasksCard(
                         modifier = Modifier.size(17.dp),
                     )
                     Text(
-                        text = "TODAY'S PLAN & TASKS",
+                        text = if (showLivePhaseTasks) "LIVE PHASE TASKS" else "TODAY'S TIMELINE",
                         style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
                         color = tokens.inkSecondary,
                         maxLines = 1,
-                        softWrap = false,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
 
+                // Corner Timeline <-> Tasks Toggle Pill
                 Surface(
-                    shape = RoundedCornerShape(9.dp),
+                    shape = RoundedCornerShape(10.dp),
                     color = tokens.obsidianSurface,
                     border = BorderStroke(1.dp, tokens.hairlineRest),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(9.dp))
-                        .clickable(role = Role.Button, onClick = onOpenPlanner)
-                        .testTag("home_open_planner_button"),
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            text = "Open Planner",
-                            style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
-                            color = tokens.themeAccent,
-                            maxLines = 1,
-                            softWrap = false,
+                    Row(modifier = Modifier.padding(3.dp)) {
+                        HomePlanTogglePill(
+                            label = "Plan",
+                            selected = !showLivePhaseTasks,
+                            onClick = { showLivePhaseTasks = false },
+                            testTag = "home_planner_mode_timeline",
                         )
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = null,
-                            tint = tokens.themeAccent,
-                            modifier = Modifier.size(13.dp),
+                        HomePlanTogglePill(
+                            label = "Tasks",
+                            selected = showLivePhaseTasks,
+                            onClick = { showLivePhaseTasks = true },
+                            testTag = "home_planner_mode_tasks",
                         )
                     }
                 }
             }
 
-            // Next Scheduled Blocks
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "NEXT SCHEDULED",
-                    style = MicroTagMono,
-                    color = tokens.inkMuted,
-                )
-                nextBlocks.forEach { block ->
-                    Surface(
-                        shape = RoundedCornerShape(11.dp),
-                        color = tokens.obsidianSurface,
-                        border = BorderStroke(1.dp, tokens.hairlineSubtle),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Box(
+            AnimatedContent(
+                targetState = showLivePhaseTasks,
+                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
+                label = "homePlannerToggle",
+            ) { tasksMode ->
+                if (!tasksMode) {
+                    // Mini Vertical Node Timeline (○ — ○ — ○)
+                    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                        timelineNodes.forEachIndexed { index, block ->
+                            val isLast = index == timelineNodes.lastIndex
+                            val isActiveNode = !block.isCompleted &&
+                                timelineNodes.indexOfFirst { !it.isCompleted } == index
+
+                            Row(
                                 modifier = Modifier
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(block.accentMood.accent),
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable(onClick = onOpenPlanner)
+                                    .padding(vertical = 3.dp),
+                                verticalAlignment = Alignment.Top,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                // Vertical Node + Connector Rail
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier.width(18.dp),
+                                ) {
+                                    Spacer(Modifier.height(4.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .size(if (isActiveNode) 11.dp else 9.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                when {
+                                                    block.isCompleted -> AccentMood.EMERALD.accent
+                                                    isActiveNode -> tokens.themeAccent
+                                                    else -> block.accentMood.accent.copy(alpha = 0.55f)
+                                                },
+                                            ),
+                                    )
+                                    if (!isLast) {
+                                        Box(
+                                            modifier = Modifier
+                                                .width(2.dp)
+                                                .height(34.dp)
+                                                .background(tokens.hairlineRest),
+                                        )
+                                    }
+                                }
+
+                                // Node Content
+                                Surface(
+                                    shape = RoundedCornerShape(11.dp),
+                                    color = if (isActiveNode) tokens.themeAccent.copy(alpha = 0.11f) else tokens.obsidianSurface,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (isActiveNode) tokens.themeAccent.copy(alpha = 0.5f) else tokens.hairlineSubtle,
+                                    ),
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = block.timeWindow,
+                                                style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
+                                                color = if (isActiveNode) tokens.themeAccent else block.accentMood.accent,
+                                                maxLines = 1,
+                                            )
+                                            Text(
+                                                text = block.title,
+                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    textDecoration = if (block.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
+                                                ),
+                                                color = if (block.isCompleted) tokens.inkMuted else tokens.inkPrimary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                        Text(
+                                            text = "${block.durationMinutes}m",
+                                            style = MicroTagMono,
+                                            color = tokens.inkMuted,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    // Live Phase Tasks Checklist
+                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "DUE IN LIVE PHASE",
+                                style = MicroTagMono,
+                                color = tokens.inkMuted,
                             )
                             Text(
-                                text = block.timeWindow,
+                                text = "$doneCount/${plannerState.userTasks.size} done",
                                 style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
-                                color = block.accentMood.accent,
-                                maxLines = 1,
-                                softWrap = false,
+                                color = AccentMood.EMERALD.accent,
                             )
-                            Text(
-                                text = block.title,
-                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                                color = tokens.inkPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
+                        }
+
+                        AnimatedLinearProgressBar(
+                            progressPercent = ((doneCount * 100) / totalCount).coerceIn(0, 100),
+                            accentColor = AccentMood.EMERALD.accent,
+                            height = 5.dp,
+                        )
+
+                        livePhaseTasks.forEach { task ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable(role = Role.Checkbox) { onToggleUserTask(task.id) }
+                                    .padding(horizontal = 4.dp, vertical = 5.dp)
+                                    .testTag("home_quick_task_${task.id}"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(
+                                    imageVector = if (task.isCompleted) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                                    contentDescription = "Toggle task",
+                                    tint = if (task.isCompleted) AccentMood.EMERALD.accent else task.accentMood.accent,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = task.title,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
+                                        ),
+                                        color = if (task.isCompleted) tokens.inkMuted else tokens.inkPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = "${task.subjectName} · ${task.slottedTimeWindow}",
+                                        style = MicroTagMono,
+                                        color = tokens.inkMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Text(
+                                    text = "${task.durationMinutes}m",
+                                    style = MicroTagMono,
+                                    color = tokens.inkMuted,
+                                    maxLines = 1,
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            // Quick Task Checklist + Progress
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Bottom Footer CTA to Open Full Interactive Node Planner
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = tokens.obsidianSurface,
+                border = BorderStroke(1.dp, tokens.hairlineRest),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(role = Role.Button, onClick = onOpenPlanner)
+                    .testTag("home_open_planner_button"),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Open Full Node Timeline & AI Edit",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = tokens.themeAccent,
+                    )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = null,
+                        tint = tokens.themeAccent,
+                        modifier = Modifier.size(15.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomePlanTogglePill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    testTag: String,
+) {
+    val tokens = GhickinTokens.colors
+    Surface(
+        shape = RoundedCornerShape(7.dp),
+        color = if (selected) tokens.primaryCta else Color.Transparent,
+        modifier = Modifier
+            .clip(RoundedCornerShape(7.dp))
+            .clickable(role = Role.Tab, onClick = onClick)
+            .testTag(testTag),
+    ) {
+        Text(
+            text = label,
+            style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
+            color = if (selected) tokens.onPrimaryCta else tokens.inkSecondary,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+        )
+    }
+}
+
+/**
+ * Quick Clock & Timer Settings Modal opened directly from the ⚙ icon on Home's Radio Watch bezel.
+ */
+@Composable
+fun HomeQuickClockSettingsDialog(
+    clockTheme: ClockThemeId,
+    defaultFocusMinutes: Int,
+    defaultBreakMinutes: Int,
+    onAdjustFocus: (Int) -> Unit,
+    onAdjustBreak: (Int) -> Unit,
+    onOpenFullClockThemesInSettings: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val tokens = GhickinTokens.colors
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            shape = RoundedCornerShape(22.dp),
+            color = tokens.carbonSurface,
+            border = BorderStroke(1.dp, tokens.hairlineRest),
+            modifier = Modifier
+                .fillMaxWidth(0.90f)
+                .widthIn(max = 420.dp)
+                .testTag("home_quick_clock_settings_dialog"),
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = "QUICK TASKS",
-                        style = MicroTagMono,
-                        color = tokens.inkMuted,
-                    )
-                    Text(
-                        text = "$doneCount/${plannerState.userTasks.size} done",
-                        style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
-                        color = AccentMood.EMERALD.accent,
-                    )
-                }
-
-                AnimatedLinearProgressBar(
-                    progressPercent = ((doneCount * 100) / totalCount).coerceIn(0, 100),
-                    accentColor = AccentMood.EMERALD.accent,
-                    height = 5.dp,
-                )
-
-                visibleTasks.forEach { task ->
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable(role = Role.Checkbox) { onToggleUserTask(task.id) }
-                            .padding(horizontal = 4.dp, vertical = 5.dp)
-                            .testTag("home_quick_task_${task.id}"),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Icon(
-                            imageVector = if (task.isCompleted) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
-                            contentDescription = "Toggle task",
-                            tint = if (task.isCompleted) AccentMood.EMERALD.accent else task.accentMood.accent,
+                            imageVector = Icons.Rounded.Tune,
+                            contentDescription = null,
+                            tint = tokens.themeAccent,
                             modifier = Modifier.size(18.dp),
                         )
                         Text(
-                            text = task.title,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
-                            ),
-                            color = if (task.isCompleted) tokens.inkMuted else tokens.inkPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
+                            text = "Quick Clock Settings",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = tokens.inkPrimary,
                         )
-                        Text(
-                            text = "${task.durationMinutes}m",
-                            style = MicroTagMono,
-                            color = tokens.inkMuted,
-                            maxLines = 1,
-                            softWrap = false,
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .clickable(onClick = onDismiss),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Rounded.Close, contentDescription = "Close", tint = tokens.inkMuted)
+                    }
+                }
+
+                QuickStepperRow(
+                    label = "Focus Sprint",
+                    valueText = "${defaultFocusMinutes} min",
+                    onDecrement = { onAdjustFocus(-5) },
+                    onIncrement = { onAdjustFocus(5) },
+                )
+                QuickStepperRow(
+                    label = "Break Length",
+                    valueText = "${defaultBreakMinutes} min",
+                    onDecrement = { onAdjustBreak(-5) },
+                    onIncrement = { onAdjustBreak(5) },
+                )
+
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = tokens.obsidianSurface,
+                    border = BorderStroke(1.dp, tokens.hairlineRest),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable {
+                            onDismiss()
+                            onOpenFullClockThemesInSettings()
+                        },
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Active Timer Clock Theme",
+                                style = MicroTagMono,
+                                color = tokens.inkMuted,
+                            )
+                            Text(
+                                text = "${clockTheme.label} · Customize in Settings",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                color = tokens.inkPrimary,
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = null,
+                            tint = tokens.themeAccent,
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 }
@@ -487,8 +690,69 @@ fun HomeTodaysPlanTasksCard(
     }
 }
 
+@Composable
+private fun QuickStepperRow(
+    label: String,
+    valueText: String,
+    onDecrement: () -> Unit,
+    onIncrement: () -> Unit,
+) {
+    val tokens = GhickinTokens.colors
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            color = tokens.inkPrimary,
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = tokens.obsidianSurface,
+                border = BorderStroke(1.dp, tokens.hairlineRest),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(onClick = onDecrement),
+            ) {
+                Text(
+                    text = "-5m",
+                    style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
+                    color = tokens.inkPrimary,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+            }
+            Text(
+                text = valueText,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = tokens.themeAccent,
+            )
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = tokens.obsidianSurface,
+                border = BorderStroke(1.dp, tokens.hairlineRest),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(onClick = onIncrement),
+            ) {
+                Text(
+                    text = "+5m",
+                    style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
+                    color = tokens.inkPrimary,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+            }
+        }
+    }
+}
+
 /**
- * Clean Cascading Selection Window triggered from Home's Flip Clock (Play or Tag):
+ * Clean Cascading Selection Window triggered from Home's Radio Watch (Play or Tag):
  * Pick Batch -> Subject -> Chapter -> Lecture (or start Untagged) before launching Full-Screen Focus.
  */
 @Composable
@@ -677,7 +941,7 @@ fun HomeCascadingClockTagModal(
                             modifier = Modifier
                                 .padding(vertical = 12.dp, horizontal = 10.dp)
                                 .align(Alignment.CenterVertically),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            textAlign = TextAlign.Center,
                         )
                     }
 
@@ -731,7 +995,7 @@ private fun CascadeStepLabel(text: String) {
 private fun CascadeChip(
     label: String,
     selected: Boolean,
-    accent: androidx.compose.ui.graphics.Color,
+    accent: Color,
     onClick: () -> Unit,
 ) {
     val tokens = GhickinTokens.colors

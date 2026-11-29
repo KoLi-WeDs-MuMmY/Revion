@@ -629,7 +629,7 @@ private fun TutorMainChatColumn(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 780.dp)
-                .padding(top = 6.dp),
+                .padding(top = 6.dp, bottom = if (isWideLayout) 0.dp else 94.dp),
         )
     }
 }

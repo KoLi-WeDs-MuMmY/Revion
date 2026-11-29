@@ -1,33 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Modular Theme 2: Claude Editorial (Warm Charcoal Canvas, Terracotta Accents & Cream Ink) -->
-    <color name="theme_claude_bg">#FF191816</color>
-    <color name="theme_claude_surface">#FF23211E</color>
-    <color name="theme_claude_surface_card">#FF2B2824</color>
-    <color name="theme_claude_surface_elevated">#FF35312C</color>
-    <color name="theme_claude_track">#FF403B35</color>
+    <!-- Modular Theme 2: Claude Editorial (1.7.0 Upgraded — Warm Sanctuary Espresso, Rich Terracotta Coral & Soft Blush Cream) -->
+    <color name="theme_claude_bg">#FF171412</color>
+    <color name="theme_claude_surface">#FF211D1A</color>
+    <color name="theme_claude_surface_card">#FF2B2521</color>
+    <color name="theme_claude_surface_elevated">#FF372F2A</color>
+    <color name="theme_claude_track">#FF453B34</color>
 
-    <color name="theme_claude_ink_primary">#FFF4EFE6</color>
-    <color name="theme_claude_ink_secondary">#FFC2B8AA</color>
-    <color name="theme_claude_ink_muted">#FF8E8579</color>
+    <color name="theme_claude_ink_primary">#FFF8F2EA</color>
+    <color name="theme_claude_ink_secondary">#FFCCBFA9</color>
+    <color name="theme_claude_ink_muted">#FF948778</color>
 
-    <color name="theme_claude_cta">#FFD97757</color>
-    <color name="theme_claude_on_cta">#FF1A120E</color>
-    <color name="theme_claude_accent">#FFD97757</color>
+    <color name="theme_claude_cta">#FFE8643B</color>
+    <color name="theme_claude_on_cta">#FFFFFBF6</color>
+    <color name="theme_claude_accent">#FFE87551</color>
 
-    <color name="theme_claude_hairline">#24F4EFE6</color>
-    <color name="theme_claude_hairline_subtle">#14F4EFE6</color>
-    <color name="theme_claude_hairline_specular">#38D97757</color>
+    <color name="theme_claude_hairline">#28F8EFE6</color>
+    <color name="theme_claude_hairline_subtle">#16F8EFE6</color>
+    <color name="theme_claude_hairline_specular">#48E87551</color>
     <color name="theme_claude_error">#FFF28B82</color>
 
-    <!-- Phase 1.6.2: Claude Editorial AI Tutor Chat Surface & Brand Tokens -->
-    <color name="theme_claude_chat_user_bubble">#FF342E28</color>
-    <color name="theme_claude_chat_assistant_surface">#FF211F1C</color>
-    <color name="theme_claude_chat_sidebar_bg">#FF161513</color>
-    <color name="theme_claude_chat_composer_bg">#FF292622</color>
-    <color name="theme_claude_chat_code_bg">#FF1D1B18</color>
-    <color name="theme_claude_chat_logo_primary">#FFD97757</color>
-    <color name="theme_claude_chat_logo_secondary">#FFF4EFE6</color>
+    <!-- Claude Editorial AI Tutor Chat Surface & Brand Tokens -->
+    <color name="theme_claude_chat_user_bubble">#FF362D27</color>
+    <color name="theme_claude_chat_assistant_surface">#FF201C19</color>
+    <color name="theme_claude_chat_sidebar_bg">#FF141210</color>
+    <color name="theme_claude_chat_composer_bg">#FF292420</color>
+    <color name="theme_claude_chat_code_bg">#FF1C1916</color>
+    <color name="theme_claude_chat_logo_primary">#FFE8643B</color>
+    <color name="theme_claude_chat_logo_secondary">#FFF8F2EA</color>
     <dimen name="theme_claude_chat_composer_radius">20dp</dimen>
     <dimen name="theme_claude_chat_bubble_radius">16dp</dimen>
 </resources>

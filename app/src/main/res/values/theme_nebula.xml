@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Modular Theme 5: Nebula (1.7.0 New Theme — Simplified Zyricon Nebula: Deep Plum-Indigo Dark Glass & Luminous Violet-Rose Aura) -->
+    <color name="theme_nebula_bg">#FF0A0714</color>
+    <color name="theme_nebula_surface">#FF140F26</color>
+    <color name="theme_nebula_surface_card">#FF1D1636</color>
+    <color name="theme_nebula_surface_elevated">#FF29204A</color>
+    <color name="theme_nebula_track">#FF372C60</color>
+
+    <color name="theme_nebula_ink_primary">#FFF6F2FF</color>
+    <color name="theme_nebula_ink_secondary">#FFC5B8E6</color>
+    <color name="theme_nebula_ink_muted">#FF8A7CB0</color>
+
+    <color name="theme_nebula_cta">#FFC084FC</color>
+    <color name="theme_nebula_on_cta">#FF140A24</color>
+    <color name="theme_nebula_accent">#FFD888F8</color>
+
+    <color name="theme_nebula_hairline">#2CE9D5FF</color>
+    <color name="theme_nebula_hairline_subtle">#18E9D5FF</color>
+    <color name="theme_nebula_hairline_specular">#4EC084FC</color>
+    <color name="theme_nebula_error">#FFFB7185</color>
+
+    <!-- Nebula AI Tutor Chat Surface & Brand Tokens -->
+    <color name="theme_nebula_chat_user_bubble">#FF2B2050</color>
+    <color name="theme_nebula_chat_assistant_surface">#FF130E24</color>
+    <color name="theme_nebula_chat_sidebar_bg">#FF090612</color>
+    <color name="theme_nebula_chat_composer_bg">#FF1A1332</color>
+    <color name="theme_nebula_chat_code_bg">#FF110C21</color>
+    <color name="theme_nebula_chat_logo_primary">#FFD888F8</color>
+    <color name="theme_nebula_chat_logo_secondary">#FFF6F2FF</color>
+    <dimen name="theme_nebula_chat_composer_radius">22dp</dimen>
+    <dimen name="theme_nebula_chat_bubble_radius">18dp</dimen>
+</resources>
