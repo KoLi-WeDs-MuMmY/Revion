@@ -81,6 +81,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 private fun formatRadioTimecode(tick: LiveClockTick): String {
     val total = tick.displaySeconds.coerceAtLeast(0)
@@ -393,8 +394,8 @@ fun HardwareRadioU2ClockInstrument(
                             ) {
                                 MinicompMechanicalKey(
                                     isOrangePower = false,
-                                    isActiveAccent = isTagActive,
-                                    contentDesc = "Tag subject and lecture",
+                                    isActiveAccent = false,
+                                    contentDesc = if (isTagActive) "Subject tagged, tap to change" else "Tag subject and lecture",
                                     testTag = "minicomp_key_in",
                                     onClick = { onOpenTagPicker?.invoke() },
                                     modifier = Modifier.weight(1f),
@@ -403,11 +404,11 @@ fun HardwareRadioU2ClockInstrument(
                                         text = "IN",
                                         style = TextStyle(
                                             fontFamily = JetBrainsMonoFamily,
-                                            fontWeight = FontWeight.ExtraBold,
+                                            fontWeight = FontWeight.Bold,
                                             fontSize = if (compactMode) 11.sp else 12.sp,
                                             letterSpacing = 0.6.sp,
                                         ),
-                                        color = if (isTagActive) Color(0xFFAE3200) else Color(0xFF474D56),
+                                        color = Color(0xFF3F4652),
                                         maxLines = 1,
                                     )
                                 }
@@ -423,7 +424,7 @@ fun HardwareRadioU2ClockInstrument(
                                     Icon(
                                         imageVector = if (focusLockArmed) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
                                         contentDescription = null,
-                                        tint = if (focusLockArmed) Color(0xFFCC4A00) else Color(0xFF6B7280),
+                                        tint = if (focusLockArmed) Color(0xFFEA580C) else Color(0xFF5A6270),
                                         modifier = Modifier.size(if (compactMode) 16.dp else 18.dp),
                                     )
                                 }
@@ -455,7 +456,6 @@ fun HardwareRadioU2ClockInstrument(
                     ) {
                         MinicompRotaryPotentiometer(
                             title = "COMPRESS",
-                            valueBadge = "${tick.focusDurationMinutes}m",
                             topMark = "24",
                             leftMark = "0",
                             rightMark = "44",
@@ -472,7 +472,6 @@ fun HardwareRadioU2ClockInstrument(
 
                         MinicompRotaryPotentiometer(
                             title = "MAKE-UP",
-                            valueBadge = "${tick.breakDurationMinutes}m",
                             topMark = "12",
                             leftMark = "-12",
                             rightMark = "88",
@@ -501,15 +500,15 @@ fun HardwareRadioU2ClockInstrument(
                                 .padding(horizontal = 4.dp, vertical = 4.dp)
                                 .testTag("radio_watch_settings_button"),
                             horizontalAlignment = Alignment.End,
-                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.5.dp),
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(6.dp)
+                                        .size(5.dp)
                                         .clip(CircleShape)
                                         .background(
                                             if (tick.isRunning) {
@@ -523,11 +522,11 @@ fun HardwareRadioU2ClockInstrument(
                                     text = "MINICOMP U2",
                                     style = TextStyle(
                                         fontFamily = JetBrainsMonoFamily,
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = if (compactMode) 10.sp else 11.sp,
-                                        letterSpacing = 0.9.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = if (compactMode) 8.5.sp else 9.5.sp,
+                                        letterSpacing = 0.85.sp,
                                     ),
-                                    color = Color(0xFF333942),
+                                    color = Color(0xFF6B7280),
                                     maxLines = 1,
                                     softWrap = false,
                                 )
@@ -537,10 +536,10 @@ fun HardwareRadioU2ClockInstrument(
                                 style = TextStyle(
                                     fontFamily = JetBrainsMonoFamily,
                                     fontWeight = FontWeight.Medium,
-                                    fontSize = 7.5.sp,
-                                    letterSpacing = 0.6.sp,
+                                    fontSize = 6.5.sp,
+                                    letterSpacing = 0.55.sp,
                                 ),
-                                color = Color(0xFF6B7280),
+                                color = Color(0xFF9CA3AF),
                                 maxLines = 1,
                                 softWrap = false,
                             )
@@ -550,7 +549,7 @@ fun HardwareRadioU2ClockInstrument(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(5.dp)
+                                        .size(4.5.dp)
                                         .clip(CircleShape)
                                         .background(
                                             if (tick.isRunning) Color(0xFF22C55E) else Color(0xFFF59E0B).copy(alpha = 0.85f),
@@ -560,11 +559,11 @@ fun HardwareRadioU2ClockInstrument(
                                     text = if (tick.isRunning) "LIVE FOCUS" else "TAP TO TUNE",
                                     style = TextStyle(
                                         fontFamily = JetBrainsMonoFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 7.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 6.2.sp,
                                         letterSpacing = 0.5.sp,
                                     ),
-                                    color = Color(0xFF5A616B),
+                                    color = Color(0xFF8C95A3),
                                     maxLines = 1,
                                 )
                             }
@@ -595,21 +594,10 @@ private fun MinicompCrtVuScreen(
         modifier = modifier
             .height(if (compactMode) 198.dp else 232.dp)
             .clip(screenShape)
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFF451908),
-                        Color(0xFF210B04),
-                        Color(0xFF0E0603),
-                        Color(0xFF060201),
-                    ),
-                    center = Offset(180f, 340f),
-                    radius = 440f,
-                ),
-            )
-            .border(2.dp, Color(0xFF141110), screenShape),
+            .background(Color(0xFF0E0704))
+            .border(1.8.dp, Color(0xFF141110), screenShape),
     ) {
-        // Static CRT glass sheen + apex-anchored single VU arc, dotted fade tips & inward ticks (cached)
+        // Static CRT faint warm inner edge + glass sheen + Step 1 apex-anchored VU arc & inward ticks (cached)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -617,6 +605,23 @@ private fun MinicompCrtVuScreen(
                     val w = size.width
                     val h = size.height
 
+                    val warmEdgeBrush = Brush.radialGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            Color.Transparent,
+                            Color(0xFF4A1B08).copy(alpha = 0.34f),
+                        ),
+                        center = Offset(w * 0.5f, h * 0.46f),
+                        radius = kotlin.math.max(w, h) * 0.72f,
+                    )
+                    val bottomRimBrush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            Color(0xFF6A240A).copy(alpha = 0.22f),
+                        ),
+                        startY = h * 0.78f,
+                        endY = h,
+                    )
                     val trenchBrush = Brush.verticalGradient(
                         colors = listOf(Color(0xAA000000), Color.Transparent),
                         startY = 0f,
@@ -661,6 +666,10 @@ private fun MinicompCrtVuScreen(
                     }
 
                     onDrawBehind {
+                        // Faint warm inner edge vignette (keeps center deep dark)
+                        drawRect(brush = warmEdgeBrush)
+                        drawRect(brush = bottomRimBrush)
+
                         // Subtle top-inner shadow trench
                         drawRect(brush = trenchBrush)
 
@@ -712,25 +721,10 @@ private fun MinicompCrtVuScreen(
                 },
         )
 
-        // Live animated CRT layer: existing underglow pulse (Step 2 target) + thin bounded VU needle
+        // Live animated CRT layer: Step 1 thin bounded VU needle (strong center glow removed in Step 2)
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
-
-            // Warm vacuum-tube underglow bloom from lower tube chamber (untouched until Step 2)
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFFFF5A1F).copy(alpha = 0.34f * tubeGlowAlpha),
-                        Color(0xFFFF7A00).copy(alpha = 0.14f * tubeGlowAlpha),
-                        Color.Transparent,
-                    ),
-                    center = Offset(w * 0.5f, h * 0.88f),
-                    radius = w * 0.72f,
-                ),
-                radius = w * 0.72f,
-                center = Offset(w * 0.5f, h * 0.88f),
-            )
 
             // Shorter, thinner VU needle anchored on the upper arc and stopping cleanly above TUBE
             val apexY = h * 0.255f
@@ -1033,66 +1027,69 @@ private fun MinicompSpeakerPlate(
                             onClick = { onTapSpeakerSettings?.invoke() },
                         )
                         .semantics { contentDescription = "Acoustic speaker grille, tap to open clock settings" }
-                        .testTag("minicomp_speaker_grille"),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val cx = size.width / 2f
-                        val cy = size.height / 2f
-                        val r = size.minDimension * 0.48f
+                        .testTag("minicomp_speaker_grille")
+                        .drawWithCache {
+                            val cx = size.width / 2f
+                            val cy = size.height / 2f
+                            val r = size.minDimension * 0.485f
 
-                        // Outer recessed rim highlight
-                        drawCircle(
-                            color = Color(0xB3FFFFFF),
-                            radius = r + 1.2.dp.toPx(),
-                            center = Offset(cx + 0.8.dp.toPx(), cy + 1.2.dp.toPx()),
-                        )
-                        // Deep cast-iron acoustic dish
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(Color(0xFF2D323B), Color(0xFF17191E), Color(0xFF0C0D10)),
-                                center = Offset(cx - r * 0.12f, cy - r * 0.12f),
-                                radius = r * 1.15f,
-                            ),
-                            radius = r,
-                            center = Offset(cx, cy),
-                        )
-                        // Inner acoustic depth ring
-                        drawCircle(
-                            color = Color(0x66000000),
-                            radius = r * 0.90f,
-                            center = Offset(cx, cy),
-                            style = Stroke(width = 1.dp.toPx()),
-                        )
-
-                        // Concentric precision punched perforation matrix
-                        drawCircle(
-                            color = Color(0xFF050608),
-                            radius = 1.9.dp.toPx(),
-                            center = Offset(cx, cy),
-                        )
-                        val rings = listOf(
-                            Triple(0.22f, 6, 1.8f),
-                            Triple(0.43f, 12, 1.7f),
-                            Triple(0.64f, 18, 1.55f),
-                            Triple(0.83f, 24, 1.35f),
-                        )
-                        rings.forEach { (frac, count, holeDp) ->
-                            val holeR = holeDp.dp.toPx()
-                            for (i in 0 until count) {
-                                val angle = (i * 2.0 * PI / count) + (frac * 0.4)
-                                drawCircle(
-                                    color = Color(0xFF040507),
-                                    radius = holeR,
-                                    center = Offset(
-                                        cx + (cos(angle) * r * frac).toFloat(),
-                                        cy + (sin(angle) * r * frac).toFloat(),
-                                    ),
-                                )
+                            val discBrush = Brush.radialGradient(
+                                colors = listOf(
+                                    Color(0xFFF0F2F6),
+                                    Color(0xFFDDE2EA),
+                                    Color(0xFFC2CAD6),
+                                ),
+                                center = Offset(cx - r * 0.15f, cy - r * 0.15f),
+                                radius = r * 1.25f,
+                            )
+                            val rimStroke = Stroke(width = 1.dp.toPx())
+                            val pitch = (if (compactMode) 4.4.dp else 5.0.dp).toPx()
+                            val rowStep = pitch * 0.866f
+                            val maxDist = r * 0.90f
+                            val baseDotR = (if (compactMode) 1.32.dp else 1.48.dp).toPx()
+                            val edgeDotR = (if (compactMode) 0.92.dp else 1.04.dp).toPx()
+                            val holes = buildList {
+                                val maxRows = (maxDist / rowStep).toInt() + 1
+                                val maxCols = (maxDist / pitch).toInt() + 1
+                                for (row in -maxRows..maxRows) {
+                                    val y = row * rowStep
+                                    val xOffset = if (row % 2 != 0) pitch * 0.5f else 0f
+                                    for (col in -maxCols..maxCols) {
+                                        val x = col * pitch + xOffset
+                                        val dist = sqrt(x * x + y * y)
+                                        if (dist <= maxDist) {
+                                            val dotR = if (dist > r * 0.74f) edgeDotR else baseDotR
+                                            add(Triple(cx + x, cy + y, dotR))
+                                        }
+                                    }
+                                }
                             }
-                        }
-                    }
-                }
+
+                            onDrawBehind {
+                                // Recessed light-silver metallic grille disc
+                                drawCircle(
+                                    brush = discBrush,
+                                    radius = r,
+                                    center = Offset(cx, cy),
+                                )
+                                // Crisp recessed perimeter ring
+                                drawCircle(
+                                    color = Color(0x33000000),
+                                    radius = r - 0.5.dp.toPx(),
+                                    center = Offset(cx, cy),
+                                    style = rimStroke,
+                                )
+                                // Dense machined black hexagonal perforation matrix
+                                holes.forEach { (hx, hy, hr) ->
+                                    drawCircle(
+                                        color = Color(0xFF14181F),
+                                        radius = hr,
+                                        center = Offset(hx, hy),
+                                    )
+                                }
+                            }
+                        },
+                )
 
                 Text(
                     text = if (mode == StudyTimerMode.STOPWATCH) "MIX · SW" else "MIX · PM",
@@ -1129,11 +1126,7 @@ private fun MinicompMechanicalKey(
     )
 
     val keyShape = RoundedCornerShape(12.dp)
-    val underRimColor = when {
-        isOrangePower -> Color(0xFF962D00)
-        isActiveAccent -> Color(0xFFD97736)
-        else -> Color(0xFF9CA5B2)
-    }
+    val underRimColor = if (isOrangePower) Color(0xFF962D00) else Color(0xFFA8B1BE)
 
     // Outer tactile container ensuring >=48dp touch height and grounded mechanical rim
     Box(
@@ -1158,14 +1151,14 @@ private fun MinicompMechanicalKey(
                 .shadow(
                     elevation = if (isOrangePower) 10.dp else 4.dp,
                     shape = keyShape,
-                    ambientColor = if (isOrangePower) Color(0xAAFF6200) else Color(0x40000000),
-                    spotColor = if (isOrangePower) Color(0xCCFF6200) else Color(0x45000000),
+                    ambientColor = if (isOrangePower) Color(0xAAFF6200) else Color(0x33000000),
+                    spotColor = if (isOrangePower) Color(0xCCFF6200) else Color(0x3D000000),
                 )
                 .clip(keyShape)
                 .background(underRimColor),
         )
 
-        // Depressible extruded keycap top face
+        // Depressible extruded keycap top face (clean white for IN & LOCK; glowing orange for Power)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1181,30 +1174,22 @@ private fun MinicompMechanicalKey(
                                 Color(0xFFCC4200),
                             ),
                         )
-                    } else if (isActiveAccent) {
-                        Brush.verticalGradient(
-                            listOf(Color(0xFFFFFAF5), Color(0xFFF3E2D5)),
-                        )
                     } else {
                         Brush.verticalGradient(
-                            listOf(Color(0xFFFFFFFF), Color(0xFFDEE2E8)),
+                            listOf(Color(0xFFFFFFFF), Color(0xFFEDF0F5)),
                         )
                     },
                 )
                 .border(
                     width = 1.dp,
-                    color = when {
-                        isOrangePower -> Color(0x88FFFFFF)
-                        isActiveAccent -> Color(0x88FF7A33)
-                        else -> Color(0xCCFFFFFF)
-                    },
+                    color = if (isOrangePower) Color(0x88FFFFFF) else Color(0xE0FFFFFF),
                     shape = keyShape,
                 ),
             contentAlignment = Alignment.Center,
         ) {
             content()
 
-            // Subtle top-right active status micro-pip for IN / Lock keys
+            // Orange armed LED micro-pip (used only on LOCK when focusLockArmed is true)
             if (!isOrangePower && isActiveAccent) {
                 Box(
                     modifier = Modifier
@@ -1222,7 +1207,6 @@ private fun MinicompMechanicalKey(
 @Composable
 private fun MinicompRotaryPotentiometer(
     title: String,
-    valueBadge: String,
     topMark: String,
     leftMark: String,
     rightMark: String,
@@ -1236,14 +1220,14 @@ private fun MinicompRotaryPotentiometer(
     onDragDeltaMinutes: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val frameSize = if (compactMode) 76.dp else 88.dp
-    val knobSize = if (compactMode) 56.dp else 64.dp
+    val frameSize = if (compactMode) 68.dp else 78.dp
+    val knobSize = if (compactMode) 44.dp else 52.dp
     var dragAccum by remember { mutableFloatStateOf(0f) }
 
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Box(
             modifier = Modifier
@@ -1265,7 +1249,36 @@ private fun MinicompRotaryPotentiometer(
                     )
                 }
                 .clickable(role = Role.Button, onClick = onTapStep)
-                .testTag(testTag),
+                .testTag(testTag)
+                .drawWithCache {
+                    val cx = size.width / 2f
+                    val cy = size.height / 2f
+                    val ringR = (knobSize.toPx() * 0.5f) + 6.dp.toPx()
+                    val majorDotR = 1.6.dp.toPx()
+                    val minorDotR = 1.05.dp.toPx()
+                    // Perimeter dot ring skipping top/bottom-side numeric label zones
+                    val dotAngles = floatArrayOf(
+                        -116f, -96f, -76f, -56f, -38f,
+                        38f, 56f, 76f, 96f, 116f,
+                    )
+                    val dots = dotAngles.map { offsetDeg ->
+                        val rad = (-90f + offsetDeg) * PI / 180.0
+                        val x = cx + (cos(rad) * ringR).toFloat()
+                        val y = cy + (sin(rad) * ringR).toFloat()
+                        val isShoulderDot = offsetDeg == -38f || offsetDeg == 38f
+                        Triple(x, y, if (isShoulderDot) majorDotR else minorDotR)
+                    }
+
+                    onDrawBehind {
+                        dots.forEach { (dx, dy, dr) ->
+                            drawCircle(
+                                color = if (dr == majorDotR) Color(0xFF5A6270) else Color(0xFF9CA3AF),
+                                radius = dr,
+                                center = Offset(dx, dy),
+                            )
+                        }
+                    }
+                },
             contentAlignment = Alignment.Center,
         ) {
             // Silkscreen Calibration Markings Around Circumference
@@ -1273,46 +1286,50 @@ private fun MinicompRotaryPotentiometer(
                 text = topMark,
                 style = TextStyle(
                     fontFamily = JetBrainsMonoFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 7.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 6.5.sp,
                 ),
-                color = Color(0xFF4B5563),
+                color = Color(0xFF6B7280),
                 modifier = Modifier.align(Alignment.TopCenter),
             )
             Text(
                 text = leftMark,
                 style = TextStyle(
                     fontFamily = JetBrainsMonoFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 7.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 6.5.sp,
                 ),
-                color = Color(0xFF4B5563),
+                color = Color(0xFF6B7280),
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(bottom = 11.dp),
+                    .padding(bottom = 8.dp),
             )
             Text(
                 text = rightMark,
                 style = TextStyle(
                     fontFamily = JetBrainsMonoFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 7.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 6.5.sp,
                 ),
-                color = Color(0xFF4B5563),
+                color = Color(0xFF6B7280),
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(bottom = 11.dp),
+                    .padding(bottom = 8.dp),
             )
 
-            // Recessed Socket Well + Rotating Concave Metallic / Neon-Orange Knob
+            // Floating Outline-Free Rotating Concave Metallic / Neon-Orange Knob
             Box(
                 modifier = Modifier
                     .size(knobSize)
-                    .shadow(
-                        elevation = if (isGlowingOrange) 12.dp else 9.dp,
+                    .cssDropShadow(
                         shape = CircleShape,
-                        ambientColor = if (isGlowingOrange) Color(0x88FF5500) else Color(0x55000000),
-                        spotColor = if (isGlowingOrange) Color(0xAAFF5500) else Color(0x66000000),
+                        bloomColor = if (isGlowingOrange) Color(0x55FF5500) else Color.Transparent,
+                        bloomBlur = 11.dp,
+                        bloomOffsetY = 3.dp,
+                        contactColor = Color(0x47000000),
+                        contactBlur = 9.dp,
+                        contactOffsetY = 4.dp,
+                        contactSpread = (-1).dp,
                     )
                     .clip(CircleShape)
                     .graphicsLayer { rotationZ = angleDegrees },
@@ -1321,32 +1338,25 @@ private fun MinicompRotaryPotentiometer(
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val cx = size.width / 2f
                     val cy = size.height / 2f
-                    val outerR = size.minDimension * 0.49f
+                    val outerR = size.minDimension * 0.50f
                     val dishR = size.minDimension * 0.34f
 
-                    // Outer recessed socket border
-                    drawCircle(
-                        color = if (isGlowingOrange) Color(0xFF521B05) else Color(0xFF333942),
-                        radius = outerR,
-                        center = Offset(cx, cy),
-                    )
-
-                    // Outer chamfered rotary body
+                    // Outer chamfered rotary body (no dark outline)
                     drawCircle(
                         brush = if (isGlowingOrange) {
                             Brush.radialGradient(
-                                colors = listOf(Color(0xFFFF8A42), Color(0xFFFF5500), Color(0xFFB33200)),
+                                colors = listOf(Color(0xFFFF8A42), Color(0xFFFF5500), Color(0xFFC23600)),
                                 center = Offset(cx - outerR * 0.25f, cy - outerR * 0.25f),
                                 radius = outerR * 1.45f,
                             )
                         } else {
                             Brush.radialGradient(
-                                colors = listOf(Color(0xFFFFFFFF), Color(0xFFE0E4EA), Color(0xFFAEB6C2)),
+                                colors = listOf(Color(0xFFFFFFFF), Color(0xFFE5E9F0), Color(0xFFC4CCD6)),
                                 center = Offset(cx - outerR * 0.25f, cy - outerR * 0.25f),
                                 radius = outerR * 1.45f,
                             )
                         },
-                        radius = outerR * 0.94f,
+                        radius = outerR,
                         center = Offset(cx, cy),
                     )
 
@@ -1360,7 +1370,7 @@ private fun MinicompRotaryPotentiometer(
                             )
                         } else {
                             Brush.radialGradient(
-                                colors = listOf(Color(0xFFCFD5DF), Color(0xFFAAB3C0)),
+                                colors = listOf(Color(0xFFD5DCE5), Color(0xFFB5BECB)),
                                 center = Offset(cx + dishR * 0.25f, cy + dishR * 0.25f),
                                 radius = dishR * 1.3f,
                             )
@@ -1373,20 +1383,20 @@ private fun MinicompRotaryPotentiometer(
                     if (isGlowingOrange) {
                         drawCircle(
                             color = Color(0x66FFFFFF),
-                            radius = 4.2.dp.toPx(),
+                            radius = 3.4.dp.toPx(),
                             center = Offset(cx, cy - dishR * 0.66f),
                         )
                         drawCircle(
                             color = Color(0xFFFFFFFF),
-                            radius = 2.2.dp.toPx(),
+                            radius = 1.8.dp.toPx(),
                             center = Offset(cx, cy - dishR * 0.66f),
                         )
                     } else {
                         drawLine(
-                            color = Color(0xFF3F4652),
-                            start = Offset(cx, cy - dishR * 0.85f),
+                            color = Color(0xFF4B5563),
+                            start = Offset(cx, cy - dishR * 0.86f),
                             end = Offset(cx, cy - dishR * 0.42f),
-                            strokeWidth = 2.4.dp.toPx(),
+                            strokeWidth = 2.dp.toPx(),
                             cap = StrokeCap.Round,
                         )
                     }
@@ -1397,8 +1407,8 @@ private fun MinicompRotaryPotentiometer(
                     text = centerSymbol,
                     style = TextStyle(
                         fontFamily = JetBrainsMonoFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 8.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 7.sp,
                     ),
                     color = if (isGlowingOrange) Color(0xDDFFE1CC) else Color(0xAA474D56),
                     modifier = Modifier.graphicsLayer { rotationZ = -angleDegrees },
@@ -1406,32 +1416,17 @@ private fun MinicompRotaryPotentiometer(
             }
         }
 
-        // Tracked Hardware Silkscreen Label + Active Minute Value
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = title,
-                style = TextStyle(
-                    fontFamily = JetBrainsMonoFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 8.5.sp,
-                    letterSpacing = 0.8.sp,
-                ),
-                color = Color(0xFF374151),
-                maxLines = 1,
-            )
-            Text(
-                text = valueBadge,
-                style = TextStyle(
-                    fontFamily = JetBrainsMonoFamily,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 8.sp,
-                ),
-                color = if (isGlowingOrange) Color(0xFFC2410C) else Color(0xFF525864),
-                maxLines = 1,
-            )
-        }
+        // Smaller Tracked Hardware Silkscreen Label Only (COMPRESS / MAKE-UP)
+        Text(
+            text = title,
+            style = TextStyle(
+                fontFamily = JetBrainsMonoFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 7.5.sp,
+                letterSpacing = 0.9.sp,
+            ),
+            color = Color(0xFF5A6270),
+            maxLines = 1,
+        )
     }
 }
