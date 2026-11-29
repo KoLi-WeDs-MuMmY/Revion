@@ -197,6 +197,42 @@ enum class ClockThemeId(
             subLabelInk = Color(0xFF474C54),
             accentColor = Color(0xFFFF661A),
         ),
+    ),
+    SANCTUARY_SILVER_LIGHT(
+        id = "sanctuary_silver_light",
+        label = "Sanctuary Silver",
+        subtitle = "Brushed silver-ceramic bezel, ivory enamel dial & 4 Roman numerals",
+        pairedThemeLabel = "Daylight Edition",
+        palette = ClockThemePalette(
+            housingBackground = Color(0xFFF4F7FA),
+            housingBorder = Color(0xFFD7DADD),
+            topHalfSurface = Color(0xFFF5EFEB),
+            bottomHalfSurface = Color(0xFFE9E2DA),
+            tileBorder = Color(0xFFCDD2D7),
+            creaseLine = Color(0xFFAE3200),
+            hingeNotch = Color(0xFFC0C5CA),
+            digitInk = Color(0xFF2D3133),
+            subLabelInk = Color(0xFF6B6560),
+            accentColor = Color(0xFFAE3200),
+        ),
+    ),
+    QUANT_SYNAPSE_EMBER(
+        id = "quant_synapse_ember",
+        label = "Quant Ember V4",
+        subtitle = "3-tier titanium bezel, 3D orange cast pedestal & terracotta arc",
+        pairedThemeLabel = "Studio Terracotta",
+        palette = ClockThemePalette(
+            housingBackground = Color(0xFF080B0F),
+            housingBorder = Color(0xFF2A3446),
+            topHalfSurface = Color(0xFF1C222B),
+            bottomHalfSurface = Color(0xFF070A0E),
+            tileBorder = Color(0xFF394457),
+            creaseLine = Color(0xFF05070A),
+            hingeNotch = Color(0xFF5A687D),
+            digitInk = Color(0xFFF8FAFC),
+            subLabelInk = Color(0xFF94A3B8),
+            accentColor = Color(0xFFFF5A1F),
+        ),
     );
 
     companion object {
@@ -275,7 +311,7 @@ enum class SettingsCategoryRoute(
     val subtitle: String,
 ) {
     APPEARANCE("Appearance", "5 XML workspace themes, 3D depth, accents & motion"),
-    CLOCK_THEME("Clock Theme", "All 7 live clock instruments & auto theme-pairing"),
+    CLOCK_THEME("Clock Theme", "All 9 live clock instruments & auto theme-pairing"),
     LAYOUT_BEHAVIOUR("Layout Behaviour", "16:9 landscape rail, 9:16 floating pill dock & density"),
     STUDY_TIMER("Study & Timer", "Focus/break defaults, auto-log & subject indicators"),
     PLANNER_RAG("Planner & RAG", "AI Daily Planner governance, edit cap & simulated RAGs"),

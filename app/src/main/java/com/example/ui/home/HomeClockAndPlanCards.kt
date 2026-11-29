@@ -380,6 +380,7 @@ private fun HomeMirroredThemeClockCard(
                 clockTheme = clockTheme,
                 motionIntensity = motionIntensity,
                 compactMode = true,
+                completedCycles = timerState.completedCycles,
                 modifier = Modifier.fillMaxWidth(),
             )
 

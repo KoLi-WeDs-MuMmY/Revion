@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "on-tertiary-container": "#4a1f00",
+          "secondary-fixed-dim": "#c2c7d0",
+          "surface-container-high": "#e5e8eb",
+          "tertiary-fixed": "#ffdbc8",
+          "on-primary-container": "#541400",
+          "on-secondary-fixed-variant": "#42474f",
+          "inverse-surface": "#2d3133",
+          "on-tertiary-fixed-variant": "#753400",
+          "on-surface-variant": "#5b4038",
+          "surface-container": "#ebeef1",
+          "outline-variant": "#e4beb3",
+          "primary": "#ae3200",
+          "on-secondary": "#ffffff",
+          "on-background": "#181c1e",
+          "secondary": "#5a5f67",
+          "on-secondary-fixed": "#171c23",
+          "on-primary-fixed": "#3a0b00",
+          "primary-fixed": "#ffdbd0",
+          "error-container": "#ffdad6",
+          "surface-container-lowest": "#ffffff",
+          "on-primary-fixed-variant": "#852400",
+          "surface-container-low": "#f1f4f7",
+          "tertiary": "#994700",
+          "on-error-container": "#93000a",
+          "surface-dim": "#d7dadd",
+          "inverse-on-surface": "#eef1f4",
+          "primary-container": "#ff5a1f",
+          "surface": "#f7fafd",
+          "secondary-container": "#dee3ec",
+          "on-primary": "#ffffff",
+          "secondary-fixed": "#dee3ec",
+          "primary-fixed-dim": "#ffb59e",
+          "on-secondary-container": "#60656d",
+          "surface-tint": "#ae3200",
+          "on-tertiary-fixed": "#321200",
+          "on-tertiary": "#ffffff",
+          "background": "#f7fafd",
+          "inverse-primary": "#ffb59e",
+          "surface-bright": "#f7fafd",
+          "surface-container-highest": "#e0e3e6",
+          "error": "#ba1a1a",
+          "on-error": "#ffffff",
+          "tertiary-container": "#e96f00",
+          "tertiary-fixed-dim": "#ffb68b",
+          "outline": "#8f7067",
+          "on-surface": "#181c1e",
+          "surface-variant": "#e0e3e6"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "margin-desktop": "2rem",
+          "gutter-desktop": "1.5rem",
+          "gutter": "0.875rem",
+          "space-xs": "0.25rem",
+          "margin": "1rem",
+          "space-md": "0.875rem",
+          "space-xl": "1.75rem",
+          "space-sm": "0.5rem",
+          "space-lg": "1.25rem",
+          "space-2xl": "2.5rem"
+        },
+        "fontFamily": {
+          "display-lg": [
+            "Space Grotesk"
+          ],
+          "body-md": [
+            "Inter"
+          ],
+          "mono-metric-md": [
+            "JetBrains Mono"
+          ],
+          "body-sm": [
+            "Inter"
+          ],
+          "label-micro": [
+            "JetBrains Mono"
+          ],
+          "headline-md": [
+            "Space Grotesk"
+          ],
+          "display-lg-mobile": [
+            "Space Grotesk"
+          ],
+          "mono-metric-lg": [
+            "JetBrains Mono"
+          ],
+          "headline-sm": [
+            "Space Grotesk"
+          ],
+          "label-caps": [
+            "JetBrains Mono"
+          ],
+          "body-lg": [
+            "Inter"
+          ],
+          "headline-lg": [
+            "Space Grotesk"
+          ]
+        },
+        "fontSize": {
+          "display-lg": [
+            "44px",
+            {
+              "lineHeight": "48px",
+              "letterSpacing": "-0.03em",
+              "fontWeight": "700"
+            }
+          ],
+          "body-md": [
+            "14px",
+            {
+              "lineHeight": "20px",
+              "letterSpacing": "0.005em",
+              "fontWeight": "400"
+            }
+          ],
+          "mono-metric-md": [
+            "22px",
+            {
+              "lineHeight": "26px",
+              "letterSpacing": "-0.01em",
+              "fontWeight": "700"
+            }
+          ],
+          "body-sm": [
+            "12px",
+            {
+              "lineHeight": "16px",
+              "letterSpacing": "0.01em",
+              "fontWeight": "400"
+            }
+          ],
+          "label-micro": [
+            "9px",
+            {
+              "lineHeight": "12px",
+              "letterSpacing": "0.14em",
+              "fontWeight": "700"
+            }
+          ],
+          "headline-md": [
+            "22px",
+            {
+              "lineHeight": "28px",
+              "letterSpacing": "-0.015em",
+              "fontWeight": "600"
+            }
+          ],
+          "display-lg-mobile": [
+            "32px",
+            {
+              "lineHeight": "36px",
+              "letterSpacing": "-0.025em",
+              "fontWeight": "700"
+            }
+          ],
+          "mono-metric-lg": [
+            "36px",
+            {
+              "lineHeight": "40px",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "headline-sm": [
+            "18px",
+            {
+              "lineHeight": "24px",
+              "letterSpacing": "-0.01em",
+              "fontWeight": "600"
+            }
+          ],
+          "label-caps": [
+            "11px",
+            {
+              "lineHeight": "14px",
+              "letterSpacing": "0.12em",
+              "fontWeight": "700"
+            }
+          ],
+          "body-lg": [
+            "16px",
+            {
+              "lineHeight": "24px",
+              "letterSpacing": "0em",
+              "fontWeight": "400"
+            }
+          ],
+          "headline-lg": [
+            "28px",
+            {
+              "lineHeight": "34px",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ]
+        }
+      }
+    }
+  }</script></head><body class="bg-surface font-body-md text-body-md text-on-surface"><aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-low z-50 flex flex-col justify-between py-space-lg hidden"><div class="flex flex-col gap-space-lg"><div class="px-space-lg flex items-center justify-between"><div class="flex items-center gap-space-sm"><div class="w-3 h-3 rounded-full bg-primary flex items-center justify-center"><div class="w-1.5 h-1.5 rounded-full bg-surface-container-lowest"></div></div><span class="font-label-caps text-label-caps text-on-surface uppercase">Revion Deck</span></div><span class="font-label-micro text-label-micro text-secondary tracking-widest px-space-xs py-0.5 rounded bg-surface-container-high">v2.4</span></div><nav class="flex flex-col gap-space-xs px-space-md" data-active-classes="bg-primary-container text-on-primary-container font-headline-sm"><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all group" data-path="timer" href="#"><span class="material-symbols-outlined text-[20px] text-on-surface-variant group-hover:text-on-surface">timer</span><span class="font-headline-sm text-headline-sm">Timer</span></a><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all group" data-path="batches" href="#"><span class="material-symbols-outlined text-[20px] text-on-surface-variant group-hover:text-on-surface">layers</span><span class="font-headline-sm text-headline-sm">Batches</span></a><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all group" data-path="vault" href="#"><span class="material-symbols-outlined text-[20px] text-on-surface-variant group-hover:text-on-surface">inventory_2</span><span class="font-headline-sm text-headline-sm">Vault</span></a><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all group" data-path="quizzes" href="#"><span class="material-symbols-outlined text-[20px] text-on-surface-variant group-hover:text-on-surface">quiz</span><span class="font-headline-sm text-headline-sm">Quizzes</span></a><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all group" data-path="planner" href="#"><span class="material-symbols-outlined text-[20px] text-on-surface-variant group-hover:text-on-surface">calendar_month</span><span class="font-headline-sm text-headline-sm">Planner</span></a><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all group" data-path="settings" href="#"><span class="material-symbols-outlined text-[20px] text-on-surface-variant group-hover:text-on-surface">tune</span><span class="font-headline-sm text-headline-sm">Settings</span></a></nav></div><div class="px-space-md flex flex-col gap-space-xs"><div class="bg-surface-container-high p-space-md rounded-lg flex flex-col gap-space-xs"><div class="flex items-center justify-between"><span class="font-label-micro text-label-micro text-secondary uppercase">Active Node</span><span class="font-label-micro text-label-micro text-primary uppercase">Syncd</span></div><div class="flex items-baseline justify-between"><span class="font-mono-metric-md text-mono-metric-md text-on-surface">04:12</span><span class="font-label-caps text-label-caps text-on-surface-variant">REC</span></div></div></div></aside><div class=""><header class="sticky top-0 left-0 right-0 h-14 bg-surface/90 backdrop-blur-xl border-b border-surface-container-highest/10 shadow-sm z-40 flex items-center justify-between px-space-md"><div class="flex items-center gap-space-sm"><div class="w-2.5 h-2.5 rounded-full bg-primary shadow-[0_0_8px_rgba(174,50,0,0.6)]"></div><span class="font-headline-sm text-body-md text-on-surface uppercase tracking-tight font-bold">Revion Studio</span><span class="font-label-micro text-label-micro text-secondary px-1.5 py-0.5 rounded bg-surface-container-high">CAL. REV-72</span></div><div class="flex items-center gap-space-xs"><div class="flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container-low"><span class="w-1.5 h-1.5 rounded-full bg-primary-container animate-pulse"></span><span class="font-label-micro text-label-micro text-primary font-bold uppercase">Flow Ready</span></div><button class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface hover:bg-surface-container-highest transition-colors"><span class="material-symbols-outlined text-[18px]">tune</span></button></div></header><main class="relative w-full min-h-screen bg-surface py-space-xl px-space-md"><div class="flex flex-col w-full relative min-h-[calc(100vh-4rem)] text-on-surface overflow-hidden select-none">
+<!-- Atmospheric Background Shader Container -->
+<div class="absolute inset-0 w-full h-full pointer-events-none opacity-40 z-0">
+<!-- STITCH_SHADER_START:ANIMATION_34 class="absolute inset-0 w-full h-full pointer-events-none" -->
+<div class="absolute inset-0 w-full h-full pointer-events-none" style="display:block;">
+<canvas id="shader-canvas-ANIMATION_34" style="display:block;width:100%;height:100%"></canvas>
+<script>
+(function() {
+  const canvas = document.getElementById('shader-canvas-ANIMATION_34');
+
+  // Sync the WebGL drawing-buffer size with the CSS-driven layout size.
+  // This fires on initial layout and whenever the element is resized.
+  function syncSize() {
+    const w = canvas.clientWidth  || 1280;
+    const h = canvas.clientHeight || 720;
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width  = w;
+      canvas.height = h;
+    }
+  }
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(syncSize).observe(canvas);
+  }
+  syncSize();
+
+  const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+  if (!gl) return;
+  const vs = `attribute vec2 a_position;
+varying vec2 v_texCoord;
+void main() {
+  v_texCoord = a_position * 0.5 + 0.5;
+  gl_Position = vec4(a_position, 0.0, 1.0);
+}`;
+  const fs = `// Sanctuary Chronometer procedural atmospheric aesthetic shader
+// Warm meditative ivory-gold nebula dust with gentle radial sacred geometry aura and floating zen stardust
+precision highp float;
+uniform float u_time;
+uniform vec2 u_resolution;
+uniform vec2 u_mouse;
+
+float hash(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+}
+
+void main() {
+    vec2 uv = (gl_FragCoord.xy - 0.5 * u_resolution.xy) / min(u_resolution.x, u_resolution.y);
+    
+    // Deep warm obsidian-slate background with subtle luxury cognac vignette
+    vec3 baseDark = vec3(0.045, 0.040, 0.038);
+    vec3 warmAmber = vec3(0.12, 0.07, 0.04);
+    vec3 col = mix(baseDark, warmAmber, 0.5 + 0.5 * uv.y);
+    
+    // Central radial warm halo supporting the luxury chronometer face
+    float dist = length(uv);
+    float halo = exp(-dist * 1.8) * 0.45;
+    col += vec3(0.24, 0.12, 0.06) * halo;
+    
+    // Meditative golden dust particles drifting gently
+    for (float i = 1.0; i <= 3.0; i++) {
+        vec2 p = uv * (i * 3.0);
+        p.y += u_time * (0.05 * i);
+        p.x += sin(u_time * 0.15 + p.y * 1.5) * 0.1;
+        vec2 id = floor(p);
+        vec2 f = fract(p) - 0.5;
+        float h = hash(id);
+        if (h > 0.82) {
+            float pulse = 0.5 + 0.5 * sin(u_time * 1.8 + h * 6.28);
+            float d = length(f - (vec2(hash(id+1.1), hash(id+3.7)) - 0.5) * 0.4);
+            col += vec3(0.95, 0.75, 0.5) * exp(-d * 24.0) * pulse * (0.35 / i);
+        }
+    }
+    
+    // Subtle concentric sacred geometry harmonic ripples
+    float ring1 = sin(dist * 26.0 - u_time * 0.4);
+    float subtleRings = smoothstep(0.97, 1.0, ring1) * 0.035 * exp(-dist * 1.5);
+    col += vec3(0.9, 0.65, 0.4) * subtleRings;
+    
+    // Vignette
+    float vig = smoothstep(1.4, 0.35, dist);
+    col *= vig;
+    
+    gl_FragColor = vec4(col, 1.0);
+}`;
+  function cs(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    return s;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, cs(gl.VERTEX_SHADER, vs));
+  gl.attachShader(prog, cs(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  const pos = gl.getAttribLocation(prog, 'a_position');
+  gl.enableVertexAttribArray(pos);
+  gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+  const uTime = gl.getUniformLocation(prog, 'u_time');
+  const uRes = gl.getUniformLocation(prog, 'u_resolution');
+  const uMouse = gl.getUniformLocation(prog, 'u_mouse');
+
+  // u_mouse is in pixel coordinates matching u_resolution (ShaderToy convention).
+  // Shaders that need normalized coords should use: u_mouse / u_resolution.
+  let mouse = { x: canvas.width / 2, y: canvas.height / 2 };
+  window.addEventListener('mousemove', (event) => {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width && rect.height) {
+      const nx = (event.clientX - rect.left) / rect.width;
+      const ny = 1.0 - (event.clientY - rect.top) / rect.height;
+      mouse.x = nx * canvas.width;
+      mouse.y = ny * canvas.height;
+    }
+  });
+
+  function render(t) {
+    if (typeof ResizeObserver === 'undefined') syncSize();
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    if (uTime) gl.uniform1f(uTime, t * 0.001);
+    if (uRes) gl.uniform2f(uRes, canvas.width, canvas.height);
+    if (uMouse) gl.uniform2f(uMouse, mouse.x, mouse.y);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    requestAnimationFrame(render);
+  }
+  render(0);
+})();
+</script>
+</div>
+<!-- STITCH_SHADER_END:ANIMATION_34 -->
+<div class="absolute inset-0 bg-gradient-to-b from-surface via-transparent to-surface/90"></div>
+</div>
+<!-- Primary Workspace Content -->
+<div class="relative z-10 flex flex-col gap-space-xl max-w-7xl mx-auto w-full pb-space-2xl"><!-- Mobile Title & Mode Switcher --><div class="flex items-center justify-between gap-space-sm pt-space-xs"><div class="flex flex-col"><span class="font-label-micro text-label-micro text-primary tracking-widest uppercase flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-primary-container animate-pulse shadow-[0_0_8px_rgba(255,90,31,0.8)]"></span>HOROLOGICAL MODULE 04</span><h1 class="font-display-lg-mobile text-headline-md text-on-surface tracking-tight uppercase">Sanctuary Chronometer</h1></div><div class="inline-flex p-1 rounded-lg bg-surface-container-low shadow-sm"><button class="px-space-sm py-1 rounded-md font-label-micro text-label-micro transition-all bg-surface-container-lowest text-primary shadow-sm font-bold" id="mode-pomodoro">Pomo</button><button class="px-space-sm py-1 rounded-md font-label-micro text-label-micro text-secondary hover:text-on-surface transition-all" id="mode-stopwatch">Watch</button></div></div><!-- Horizontal Swipeable Duration Interval Presets --><div class="flex items-center gap-space-xs overflow-x-auto pb-1 -mx-space-md px-space-md"><button class="preset-btn shrink-0 px- space-md px-3 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-secondary font-label-caps text-label-caps transition-all active:scale-95 shadow-sm" data-duration="1500">25 / 5</button><button class="preset-btn active-preset shrink-0 px-3 py-1.5 rounded-lg bg-primary-container text-on-primary-container font-label-caps text-label-caps transition-all active:scale-95 shadow-[0_0_16px_rgba(255,90,31,0.35)]" data-duration="3000">50 / 10</button><button class="preset-btn shrink-0 px-3 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-secondary font-label-caps text-label-caps transition-all active:scale-95 shadow-sm" data-duration="5400">90 / 15</button><button class="preset-btn shrink-0 px-3 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-secondary font-label-caps text-label-caps transition-all active:scale-95 shadow-sm" data-duration="600">Rest</button><div class="h-4 w-px bg-surface-container-highest shrink-0 mx-1"></div><div class="flex items-center gap-1 shrink-0"><button class="px-2 py-1 rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-micro text-label-micro active:translate-y-0.5" id="step-minus-5">-5m</button><button class="px-2 py-1 rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-micro text-label-micro active:translate-y-0.5" id="step-plus-5">+5m</button></div></div><!-- 3D Mobile Luxury Chronometer Chamber --><div class="flex flex-col items-center justify-center my-space-xs relative"><div class="relative w-[310px] h-[310px] flex items-center justify-center"><div class="absolute inset-0 rounded-full bg-gradient-to-br from-surface-container-highest via-surface-container-high to-surface-dim shadow-[0_20px_45px_-10px_rgba(0,0,0,0.5),0_10px_20px_rgba(84,20,0,0.1)] p-3 flex items-center justify-center"><div class="w-full h-full rounded-full bg-gradient-to-tr from-surface-dim via-surface-container-highest to-surface-container-low p-2 shadow-[inset_0_4px_10px_rgba(0,0,0,0.35),inset_0_-2px_5px_rgba(255,255,255,0.7)] flex items-center justify-center relative"><div class="absolute inset-2 rounded-full shadow-[0_0_0_1px_rgba(174,50,0,0.25)] pointer-events-none"></div><div class="w-full h-full rounded-full bg-[#F5EFEB] relative overflow-hidden flex items-center justify-center shadow-[inset_0_6px_16px_rgba(0,0,0,0.22),inset_0_1px_3px_rgba(0,0,0,0.3)]"><div class="absolute inset-0 bg-gradient-to-tr from-transparent via-white/20 to-white/60 pointer-events-none rotate-12"></div><svg class="absolute inset-0 w-full h-full pointer-events-none" viewbox="0 0 400 400"><defs><filter height="120%" id="dialShadowMobile" width="120%" x="-10%" y="-10%"><fedropshadow dx="0" dy="1" flood-opacity="0.25" stddeviation="0.8"></fedropshadow></filter></defs><g class="ticks" filter="url(#dialShadowMobile)" stroke="#3D3835" stroke-linecap="round"><line stroke="#251E1A" stroke-width="3" x1="200" x2="200" y1="26" y2="44"></line><line stroke-width="2" x1="287" x2="278" y1="49.3" y2="64.9"></line><line stroke-width="2" x1="350.7" x2="335.1" y1="112.9" y2="121.9"></line><line stroke="#251E1A" stroke-width="3" x1="374" x2="356" y1="200" y2="200"></line><line stroke-width="2" x1="350.7" x2="335.1" y1="287.1" y2="278.1"></line><line stroke-width="2" x1="287" x2="278" y1="350.7" y2="335.1"></line><line stroke="#251E1A" stroke-width="3" x1="200" x2="200" y1="374" y2="356"></line><line stroke-width="2" x1="112.9" x2="121.9" y1="350.7" y2="335.1"></line><line stroke-width="2" x1="49.3" x2="64.9" y1="287.1" y2="278.1"></line><line stroke="#251E1A" stroke-width="3" x1="26" x2="44" y1="200" y2="200"></line><line stroke-width="2" x1="49.3" x2="64.9" y1="112.9" y2="121.9"></line><line stroke-width="2" x1="112.9" x2="121.9" y1="49.3" y2="64.9"></line></g><circle cx="200" cy="200" fill="none" opacity="0.6" r="168" stroke="#685E57" stroke-dasharray="1.5 17.5" stroke-width="0.75"></circle><text fill="#251E1A" font-family="'Space Grotesk', serif" font-size="20" font-weight="700" letter-spacing="1" text-anchor="middle" x="200" y="74">XII</text><text fill="#251E1A" font-family="'Space Grotesk', serif" font-size="20" font-weight="700" letter-spacing="1" text-anchor="middle" x="330" y="206">III</text><text fill="#251E1A" font-family="'Space Grotesk', serif" font-size="20" font-weight="700" letter-spacing="1" text-anchor="middle" x="200" y="340">VI</text><text fill="#251E1A" font-family="'Space Grotesk', serif" font-size="20" font-weight="700" letter-spacing="1" text-anchor="middle" x="70" y="206">IX</text><text fill="#AE3200" font-family="'JetBrains Mono', monospace" font-size="8" font-weight="700" letter-spacing="2" opacity="0.9" text-anchor="middle" x="200" y="130">SANCTUARY CHRONOMETER</text><circle cx="200" cy="200" fill="none" r="135" stroke="#E2D7CF" stroke-width="1.2"></circle></svg><div class="absolute top-5 w-7 h-1.5 rounded-full bg-primary shadow-[0_0_8px_rgba(174,50,0,0.6)]"></div><div class="absolute inset-0 flex items-center justify-center transition-transform duration-100 ease-linear" id="chrono-hand-container" style="transform: rotate(0deg);"><div class="relative w-full h-full flex items-center justify-center pointer-events-none"><div class="absolute top-[42px] bottom-1/2 w-[3px] bg-gradient-to-t from-primary via-primary-container to-primary rounded-t-full shadow-[0_2px_8px_rgba(174,50,0,0.5)]"></div><div class="absolute top-1/2 h-[30px] w-[5px] bg-[#2E2824] rounded-b-md shadow-sm"></div></div></div><div class="w-5 h-5 rounded-full bg-gradient-to-b from-[#4A423D] to-[#1F1916] shadow-[0_2px_6px_rgba(0,0,0,0.4),0_0_0_2px_#F5EFEB] flex items-center justify-center z-20"><div class="w-2 h-2 rounded-full bg-primary-container shadow-[0_0_6px_rgba(255,90,31,0.9)]"></div></div><div class="absolute bottom-10 z-20 flex flex-col items-center"><div class="px-space-md py-1 rounded-xl bg-inverse-surface text-inverse-on-surface shadow-[inset_0_2px_6px_rgba(0,0,0,0.7),0_8px_16px_rgba(0,0,0,0.18)] flex items-center justify-center min-w-[115px] border border-surface-container-highest/10"><span class="font-mono-metric-lg text-mono-metric-md font-bold tracking-tight text-[#FFFAF5] drop-shadow-[0_0_10px_rgba(255,181,158,0.35)]" id="chronometer-display">50:00</span></div></div></div></div></div></div><!-- Active Phase Status Subtext --><div class="flex flex-col items-center text-center -mt-1"><p class="font-headline-sm text-body-md text-primary flex items-center gap-1.5 uppercase tracking-wide font-semibold"><span class="inline-block w-2 h-2 rounded-full bg-primary-container animate-ping"></span><span id="session-phase-title">Focus • Ready to Begin Flow</span></p><span class="font-label-micro text-label-micro text-secondary">CYCLE 01 OF 04 • TACTILE RESONANCE CALIBRATED</span></div><!-- Bottom Primary CTA & Controls (Mobile Ergonomic Sticky Bar) --><div class="flex items-center justify-between gap-space-sm w-full my-space-xs"><button class="w-12 h-12 rounded-xl bg-surface-container-high hover:bg-surface-container-highest active:translate-y-0.5 text-on-surface flex items-center justify-center transition-all shadow-sm shrink-0" id="btn-reset" title="Rewind &amp; Reset Session"><span class="material-symbols-outlined text-[20px] text-secondary">restart_alt</span></button><button class="relative group flex-1 py-3 px-space-lg rounded-xl bg-gradient-to-b from-primary-container via-primary to-[#8A2400] text-on-primary font-headline-sm text-body-md uppercase tracking-wider shadow-[0_8px_16px_-2px_rgba(174,50,0,0.4),inset_0_1px_2px_rgba(255,255,255,0.4),0_2px_0_#661A00] active:translate-y-0.5 active:shadow-[0_2px_6px_rgba(174,50,0,0.3)] transition-all flex items-center justify-center gap-space-sm font-bold" id="btn-toggle-flow"><span class="material-symbols-outlined text-[20px]" id="play-icon">play_arrow</span><span id="play-label">Begin Flow</span></button><button class="w-12 h-12 rounded-xl bg-surface-container-high hover:bg-surface-container-highest active:translate-y-0.5 text-on-surface flex items-center justify-center transition-all shadow-sm shrink-0" id="btn-bell-toggle" title="Auditory Gong Notification"><span class="material-symbols-outlined text-[20px] text-primary">notifications_active</span></button></div><!-- Compact Kyoto Rain Soundscape Node Bar --><div class="bg-surface-container-low/90 backdrop-blur-md rounded-xl p-space-sm shadow-sm flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-sm"><div class="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-primary shadow-inner shrink-0"><span class="material-symbols-outlined text-[18px]">water_drop</span></div><div class="flex flex-col"><span class="font-headline-sm text-body-sm text-on-surface font-semibold">Kyoto Temple Rain</span><span class="font-label-micro text-label-micro text-secondary">432 Hz Master • Alpha Waves</span></div></div><div class="flex items-end gap-1 h-5 px-1 shrink-0"><div class="w-1 bg-primary rounded-full animate-[bounce_1.2s_infinite_100ms] h-3"></div><div class="w-1 bg-primary-container rounded-full animate-[bounce_0.9s_infinite_200ms] h-5"></div><div class="w-1 bg-primary rounded-full animate-[bounce_1.4s_infinite_50ms] h-2.5"></div><div class="w-1 bg-tertiary rounded-full animate-[bounce_1.1s_infinite_300ms] h-4"></div><div class="w-1 bg-primary-container rounded-full animate-[bounce_0.8s_infinite_150ms] h-2"></div></div></div><!-- Today by Subject Horizontal Compact Scroller --><div class="flex flex-col gap-space-xs mt-space-xs"><div class="flex items-center justify-between px-space-xs"><div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-primary text-[16px]">donut_large</span><span class="font-headline-sm text-body-sm text-on-surface font-semibold">Today by Subject</span></div><span class="font-mono-metric-md text-label-caps text-primary font-bold">3h 14m</span></div><div class="grid grid-cols-2 gap-space-xs"><div class="p-space-xs px-2.5 rounded-lg bg-surface-container-lowest shadow-sm flex items-center justify-between"><div class="flex items-center gap-1.5"><div class="w-2 h-2 rounded-full bg-primary-container shadow-[0_0_6px_rgba(255,90,31,0.6)]"></div><span class="font-headline-sm text-body-sm text-on-surface font-medium truncate">Physics</span></div><span class="font-mono-metric-md text-body-sm text-on-surface font-semibold">1h 18m</span></div><div class="p-space-xs px-2.5 rounded-lg bg-surface-container-lowest/60 flex items-center justify-between"><div class="flex items-center gap-1.5"><div class="w-2 h-2 rounded-full bg-[#E96F00]"></div><span class="font-headline-sm text-body-sm text-on-surface font-medium truncate">Chemistry</span></div><span class="font-mono-metric-md text-body-sm text-secondary font-medium">47m</span></div><div class="p-space-xs px-2.5 rounded-lg bg-surface-container-lowest/60 flex items-center justify-between"><div class="flex items-center gap-1.5"><div class="w-2 h-2 rounded-full bg-secondary"></div><span class="font-headline-sm text-body-sm text-on-surface font-medium truncate">Biology</span></div><span class="font-mono-metric-md text-body-sm text-secondary font-medium">36m</span></div><div class="p-space-xs px-2.5 rounded-lg bg-surface-container-lowest/60 flex items-center justify-between"><div class="flex items-center gap-1.5"><div class="w-2 h-2 rounded-full bg-secondary-fixed-dim"></div><span class="font-headline-sm text-body-sm text-on-surface font-medium truncate">Maths</span></div><span class="font-mono-metric-md text-body-sm text-secondary font-medium">33m</span></div></div><!-- Slim Distribution Bar --><div class="w-full bg-surface-container-high h-1.5 rounded-full overflow-hidden flex shadow-inner mt-1"><div class="bg-primary h-full w-[40%]"></div><div class="bg-tertiary-container h-full w-[25%]"></div><div class="bg-secondary h-full w-[19%]"></div><div class="bg-secondary-fixed-dim h-full w-[16%]"></div></div></div><!-- Compact Resonance Index Metric Bar --><div class="bg-surface-container-low/90 backdrop-blur-md rounded-xl p-space-xs px-space-sm shadow-sm flex items-center justify-between mt-space-xs"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[16px] text-primary">psychology</span><span class="font-headline-sm text-label-caps text-on-surface font-semibold">Resonance Index</span><span class="font-label-micro text-label-micro text-secondary">Coherence 432Hz</span></div><div class="flex items-baseline gap-0.5"><span class="font-mono-metric-md text-body-md text-primary font-bold">98.4</span><span class="font-label-micro text-label-micro text-secondary">%</span></div></div></div></div>
+<!-- Interactive Horology Engine Script -->
+<script>
+    (function initSanctuaryChronometer() {
+      let durationSeconds = 3000; // 50 mins default
+      let remainingSeconds = durationSeconds;
+      let timerRunning = false;
+      let timerInterval = null;
+
+      const display = document.getElementById('chronometer-display');
+      const handContainer = document.getElementById('chrono-hand-container');
+      const toggleBtn = document.getElementById('btn-toggle-flow');
+      const playIcon = document.getElementById('play-icon');
+      const playLabel = document.getElementById('play-label');
+      const resetBtn = document.getElementById('btn-reset');
+      const phaseTitle = document.getElementById('session-phase-title');
+
+      function formatTime(totalSecs) {
+        const m = Math.floor(totalSecs / 60);
+        const s = totalSecs % 60;
+        return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+
+      function updateUI() {
+        if (display) display.textContent = formatTime(remainingSeconds);
+
+        // Calculate sweep angle based on remaining elapsed
+        if (handContainer) {
+          const elapsed = durationSeconds - remainingSeconds;
+          const fraction = (elapsed % 60) / 60;
+          const degrees = fraction * 360;
+          handContainer.style.transform = `rotate(${degrees}deg)`;
+        }
+      }
+
+      function toggleTimer() {
+        if (timerRunning) {
+          clearInterval(timerInterval);
+          timerRunning = false;
+          playIcon.textContent = 'play_arrow';
+          playLabel.textContent = 'Resume Flow';
+          phaseTitle.textContent = 'Flow Suspended &bull; Poised to Resume';
+        } else {
+          timerRunning = true;
+          playIcon.textContent = 'pause';
+          playLabel.textContent = 'Pause Flow';
+          phaseTitle.textContent = 'Deep Sanctuary Flow &bull; Active Resonance';
+          
+          timerInterval = setInterval(() => {
+            if (remainingSeconds > 0) {
+              remainingSeconds--;
+              updateUI();
+            } else {
+              clearInterval(timerInterval);
+              timerRunning = false;
+              playIcon.textContent = 'replay';
+              playLabel.textContent = 'Cycle Finished';
+              phaseTitle.textContent = 'Resonance Complete &bull; Gentle Awakening';
+            }
+          }, 1000);
+        }
+      }
+
+      function resetTimer() {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        remainingSeconds = durationSeconds;
+        playIcon.textContent = 'play_arrow';
+        playLabel.textContent = 'Begin Flow';
+        phaseTitle.textContent = 'Focus &bull; Ready to Begin Flow';
+        updateUI();
+      }
+
+      // Presets
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.preset-btn').forEach(b => {
+            b.classList.remove('bg-primary-container', 'text-on-primary-container', 'shadow-[0_0_16px_rgba(255,90,31,0.35)]');
+            b.classList.add('bg-surface-container-low', 'text-secondary');
+          });
+          btn.classList.add('bg-primary-container', 'text-on-primary-container', 'shadow-[0_0_16px_rgba(255,90,31,0.35)]');
+          btn.classList.remove('bg-surface-container-low', 'text-secondary');
+          
+          const newDur = parseInt(btn.getAttribute('data-duration'), 10);
+          durationSeconds = newDur;
+          resetTimer();
+        });
+      });
+
+      // Step Controls
+      document.getElementById('step-minus-5')?.addEventListener('click', () => {
+        remainingSeconds = Math.max(0, remainingSeconds - 300);
+        updateUI();
+      });
+      document.getElementById('step-minus-30')?.addEventListener('click', () => {
+        remainingSeconds = Math.max(0, remainingSeconds - 30);
+        updateUI();
+      });
+      document.getElementById('step-plus-30')?.addEventListener('click', () => {
+        remainingSeconds += 30;
+        updateUI();
+      });
+      document.getElementById('step-plus-5')?.addEventListener('click', () => {
+        remainingSeconds += 300;
+        updateUI();
+      });
+
+      if (toggleBtn) toggleBtn.addEventListener('click', toggleTimer);
+      if (resetBtn) resetBtn.addEventListener('click', resetTimer);
+
+      updateUI();
+    })();
+  </script>
+</div></main></div></body></html>

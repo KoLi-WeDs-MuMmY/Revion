@@ -753,13 +753,13 @@ private fun SettingsClockThemeSubPage(
         }
 
         item(key = "clock_themes_gallery") {
-            SettingsGroupContainer(sectionTitle = "6 STUDY TIMER CLOCK INSTRUMENTS") {
+            SettingsGroupContainer(sectionTitle = "${clockThemes.size} STUDY TIMER CLOCK INSTRUMENTS") {
                 Column(
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
-                        text = "Applies live to the Study Timer screen. Your Home page keeps the MINICOMP U2 hardware watch with quick settings on its bezel.",
+                        text = "Applies live to both the Study Timer Studio and your Home Command Center clock card, with automatic 9:16 portrait and 16:9 landscape tuning.",
                         style = MaterialTheme.typography.bodySmall,
                         color = tokens.inkSecondary,
                     )

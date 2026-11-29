@@ -49,11 +49,11 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Phase 1.7.0+ — Unified 7-Clock Instrument Dispatcher & Previews
+// Phase 1.7.0+ — Unified 9-Clock Instrument Dispatcher & Previews
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Isolated leaf clock stage dispatcher rendering whichever of the 7 Clock Themes
+ * Isolated leaf clock stage dispatcher rendering whichever of the 9 Clock Themes
  * is active. Only this leaf subscribes to StateFlow<LiveClockTick>.
  */
 @Composable
@@ -62,6 +62,7 @@ fun ClockThemeStageLeaf(
     clockTheme: ClockThemeId,
     motionIntensity: MotionIntensity,
     compactMode: Boolean,
+    completedCycles: Int = 1,
     tagLabel: String = "DEFAULT",
     isTagActive: Boolean = false,
     focusLockArmed: Boolean = true,
@@ -86,6 +87,7 @@ fun ClockThemeStageLeaf(
             clockTickFlow = clockTickFlow,
             motionIntensity = motionIntensity,
             compactMode = compactMode,
+            completedCycles = completedCycles,
             modifier = modifier,
         )
         ClockThemeId.WARM_CORAL_RING -> KineticBauhausRadialInstrument(
@@ -94,10 +96,11 @@ fun ClockThemeStageLeaf(
             compactMode = compactMode,
             modifier = modifier,
         )
-        ClockThemeId.QUANT_SYNAPSE_LENS -> QuantSynapseLensInstrument(
+        ClockThemeId.QUANT_SYNAPSE_LENS -> QuantSynapseAdaptiveLensInstrument(
             clockTickFlow = clockTickFlow,
             motionIntensity = motionIntensity,
             compactMode = compactMode,
+            completedCycles = completedCycles,
             modifier = modifier,
         )
         ClockThemeId.CLASSIC_SPLIT_FLIP -> FlipClockReadoutLeaf(
@@ -127,6 +130,19 @@ fun ClockThemeStageLeaf(
             onRotateMakeUpDial = onRotateMakeUpDial,
             onNudgeSideJog = onNudgeSideJog,
             onOpenQuickSettings = onOpenQuickSettings,
+            modifier = modifier,
+        )
+        ClockThemeId.SANCTUARY_SILVER_LIGHT -> SanctuarySilverChronometerInstrument(
+            clockTickFlow = clockTickFlow,
+            motionIntensity = motionIntensity,
+            compactMode = compactMode,
+            completedCycles = completedCycles,
+            modifier = modifier,
+        )
+        ClockThemeId.QUANT_SYNAPSE_EMBER -> QuantSynapseEmberInstrument(
+            clockTickFlow = clockTickFlow,
+            motionIntensity = motionIntensity,
+            compactMode = compactMode,
             modifier = modifier,
         )
     }
@@ -487,6 +503,78 @@ fun ClockThemeThumbnailPreview(
                             )
                         }
                     }
+                }
+            }
+            ClockThemeId.SANCTUARY_SILVER_LIGHT -> {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Canvas(modifier = Modifier.size(58.dp)) {
+                        val c = Offset(size.width / 2f, size.height / 2f)
+                        val r = size.minDimension * 0.44f
+                        drawCircle(
+                            brush = Brush.linearGradient(listOf(Color(0xFFF3F6F9), Color(0xFFD2D6DA))),
+                            radius = r + 3.dp.toPx(),
+                            center = c,
+                        )
+                        drawCircle(Color(0xFFF5EFEB), radius = r, center = c)
+                        drawCircle(Color(0x38AE3200), radius = r + 0.5.dp.toPx(), center = c, style = Stroke(1.dp.toPx()))
+                        drawRoundRect(
+                            color = Color(0xFFAE3200),
+                            topLeft = Offset(c.x - 6.dp.toPx(), c.y - r * 0.88f),
+                            size = Size(12.dp.toPx(), 2.6.dp.toPx()),
+                            cornerRadius = CornerRadius(1.3.dp.toPx(), 1.3.dp.toPx()),
+                        )
+                        drawLine(Color(0xFF2E2824), Offset(c.x - r * 0.14f, c.y + r * 0.14f), c, strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+                        drawLine(Color(0xFFD94616), c, Offset(c.x + r * 0.44f, c.y - r * 0.34f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+                        drawCircle(Color(0xFF2E2824), radius = 2.8.dp.toPx(), center = c)
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = Color(0xFF2D3133),
+                    ) {
+                        Text(
+                            text = "50:00",
+                            style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 16.sp),
+                            color = Color(0xFFFFFAF5),
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                        )
+                    }
+                }
+            }
+            ClockThemeId.QUANT_SYNAPSE_EMBER -> {
+                Box(contentAlignment = Alignment.Center) {
+                    Canvas(modifier = Modifier.size(70.dp)) {
+                        val c = Offset(size.width / 2f, size.height * 0.48f)
+                        val r = size.minDimension * 0.40f
+                        drawOval(
+                            color = Color(0x45FF5A1F),
+                            topLeft = Offset(c.x - r * 0.85f, c.y + r * 0.80f),
+                            size = Size(r * 1.70f, r * 0.36f),
+                        )
+                        drawCircle(
+                            brush = Brush.linearGradient(listOf(Color(0xFF424C5E), Color(0xFF1C222B), Color(0xFF070A0E))),
+                            radius = r + 3.5.dp.toPx(),
+                            center = c,
+                        )
+                        drawCircle(Color(0xFF080B0F), radius = r, center = c)
+                        drawArc(
+                            color = Color(0xFFFF5A1F),
+                            startAngle = -90f,
+                            sweepAngle = 245f,
+                            useCenter = false,
+                            topLeft = Offset(c.x - r * 0.88f, c.y - r * 0.88f),
+                            size = Size(r * 1.76f, r * 1.76f),
+                            style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round),
+                        )
+                        drawCircle(Color(0xFF0B0F16), radius = r * 0.72f, center = c)
+                    }
+                    Text(
+                        text = "50:00",
+                        style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 11.sp),
+                        color = Color(0xFFFF8C5A),
+                    )
                 }
             }
         }

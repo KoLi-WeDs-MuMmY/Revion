@@ -466,11 +466,13 @@ fun SanctuaryEnamelChronometerInstrument(
     clockTickFlow: StateFlow<LiveClockTick>,
     motionIntensity: MotionIntensity,
     compactMode: Boolean,
+    completedCycles: Int = 1,
     modifier: Modifier = Modifier,
 ) {
     val tick by clockTickFlow.collectAsStateWithLifecycle()
     val formatted = formatStitchClockDisplay(tick)
-    val dialSize = if (compactMode) 186.dp else 234.dp
+    val dialSize = if (compactMode) 192.dp else 238.dp
+    val cycleNum = ((completedCycles - 1).coerceAtLeast(0) % 4) + 1
     val progress = if (tick.mode == StudyTimerMode.POMODORO) {
         tick.pomodoroProgress
     } else {
@@ -488,7 +490,7 @@ fun SanctuaryEnamelChronometerInstrument(
         border = BorderStroke(1.dp, Color(0xFF3E2E26)),
         modifier = modifier
             .fillMaxWidth()
-            .widthIn(max = if (compactMode) 370.dp else 460.dp)
+            .widthIn(max = if (compactMode) 374.dp else 464.dp)
             .testTag("clock_theme_sanctuary_analog"),
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
@@ -555,7 +557,7 @@ fun SanctuaryEnamelChronometerInstrument(
                     )
                 }
 
-                // Luxury ivory enamel dial + rose-titanium stepped bezel + Roman numerals
+                // Luxury ivory enamel dial + rose-titanium stepped bezel + all 4 Roman numerals
                 Box(
                     modifier = Modifier.size(dialSize),
                     contentAlignment = Alignment.Center,
@@ -594,13 +596,22 @@ fun SanctuaryEnamelChronometerInstrument(
                             center = Offset(cx, cy),
                         )
 
-                        // Active terracotta sweep ring along outer enamel track
+                        // Active terracotta sweep ring + dotted 60-tick inner calibration track
                         val arcR = dialR * 0.90f
                         drawCircle(
                             color = Color(0x1E3E2E26),
                             radius = arcR,
                             center = Offset(cx, cy),
                             style = Stroke(width = 3.5.dp.toPx()),
+                        )
+                        drawCircle(
+                            color = Color(0x3D6E5B4F),
+                            radius = dialR * 0.84f,
+                            center = Offset(cx, cy),
+                            style = Stroke(
+                                width = 1.dp.toPx(),
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(2f, 6f), 0f),
+                            ),
                         )
                         drawArc(
                             color = Color(0xFFE8643B),
@@ -612,18 +623,15 @@ fun SanctuaryEnamelChronometerInstrument(
                             style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round),
                         )
 
-                        // 60 hairline minute ticks & 12 major bars (12 o'clock in terracotta)
+                        // 60 hairline minute ticks & 12 major bars
                         for (i in 0 until 60) {
+                            if (i == 0) continue
                             val rad = ((i * 6.0) - 90.0) * PI / 180.0
                             val isMajor = i % 5 == 0
-                            val innerTick = dialR * (if (isMajor) 0.76f else 0.81f)
-                            val outerTick = dialR * 0.86f
+                            val innerTick = dialR * (if (isMajor) 0.77f else 0.82f)
+                            val outerTick = dialR * 0.87f
                             drawLine(
-                                color = when {
-                                    i == 0 -> Color(0xFFE8643B)
-                                    isMajor -> Color(0xFF2B201A)
-                                    else -> Color(0x666E5B4F)
-                                },
+                                color = if (isMajor) Color(0xFF2B201A) else Color(0x556E5B4F),
                                 start = Offset(
                                     cx + (cos(rad) * innerTick).toFloat(),
                                     cy + (sin(rad) * innerTick).toFloat(),
@@ -632,14 +640,26 @@ fun SanctuaryEnamelChronometerInstrument(
                                     cx + (cos(rad) * outerTick).toFloat(),
                                     cy + (sin(rad) * outerTick).toFloat(),
                                 ),
-                                strokeWidth = when {
-                                    i == 0 -> 3.dp.toPx()
-                                    isMajor -> 1.8.dp.toPx()
-                                    else -> 0.9.dp.toPx()
-                                },
+                                strokeWidth = if (isMajor) 1.8.dp.toPx() else 0.85.dp.toPx(),
                                 cap = StrokeCap.Round,
                             )
                         }
+
+                        // Glowing 12-o'clock terracotta crest pill bar
+                        val crestW = 22.dp.toPx()
+                        val crestH = 4.6.dp.toPx()
+                        drawRoundRect(
+                            color = Color(0x45E8643B),
+                            topLeft = Offset(cx - crestW * 0.62f, cy - dialR * 0.93f - crestH * 0.5f),
+                            size = Size(crestW * 1.24f, crestH * 2f),
+                            cornerRadius = CornerRadius(crestH, crestH),
+                        )
+                        drawRoundRect(
+                            color = Color(0xFFE8643B),
+                            topLeft = Offset(cx - crestW / 2f, cy - dialR * 0.91f),
+                            size = Size(crestW, crestH),
+                            cornerRadius = CornerRadius(crestH / 2f, crestH / 2f),
+                        )
 
                         // Sweeping terracotta chronometer blade with dark counterweight tail
                         rotate(degrees = smoothSweep, pivot = Offset(cx, cy)) {
@@ -665,24 +685,24 @@ fun SanctuaryEnamelChronometerInstrument(
 
                         // Subtle convex crystal highlight sheen
                         drawArc(
-                            color = Color(0x38FFFFFF),
-                            startAngle = -145f,
-                            sweepAngle = 70f,
+                            color = Color(0x42FFFFFF),
+                            startAngle = -148f,
+                            sweepAngle = 76f,
                             useCenter = false,
                             topLeft = Offset(cx - dialR * 0.94f, cy - dialR * 0.94f),
                             size = Size(dialR * 1.88f, dialR * 1.88f),
-                            style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round),
+                            style = Stroke(width = 3.2.dp.toPx(), cap = StrokeCap.Round),
                         )
                     }
 
-                    // Cardinal Roman Numerals (XII, III, VI, IX)
+                    // All 4 Cardinal Roman Numerals (XII, III, VI, IX)
                     Text(
                         text = "XII",
                         style = TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = if (compactMode) 11.sp else 13.sp),
                         color = Color(0xFF2A1F1A),
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .padding(top = dialSize * 0.165f),
+                            .padding(top = dialSize * 0.18f),
                     )
                     Text(
                         text = "III",
@@ -690,7 +710,7 @@ fun SanctuaryEnamelChronometerInstrument(
                         color = Color(0xFF4A3B33),
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
-                            .padding(end = dialSize * 0.17f),
+                            .padding(end = dialSize * 0.175f),
                     )
                     Text(
                         text = "IX",
@@ -698,7 +718,15 @@ fun SanctuaryEnamelChronometerInstrument(
                         color = Color(0xFF4A3B33),
                         modifier = Modifier
                             .align(Alignment.CenterStart)
-                            .padding(start = dialSize * 0.17f),
+                            .padding(start = dialSize * 0.175f),
+                    )
+                    Text(
+                        text = "VI",
+                        style = TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = if (compactMode) 9.sp else 11.sp),
+                        color = Color(0xFF5A483E),
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = dialSize * 0.128f),
                     )
 
                     // Silkscreen label above pivot
@@ -713,38 +741,53 @@ fun SanctuaryEnamelChronometerInstrument(
                         color = Color(0xFF7A665A),
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .padding(top = dialSize * 0.30f),
+                            .padding(top = dialSize * 0.305f),
                     )
 
-                    // Recessed dark digital counter pill tucked cleanly in lower dial quadrant
+                    // Recessed dark digital counter pill tucked cleanly above VI
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = Color(0xFF1A1412),
                         border = BorderStroke(1.dp, Color(0xFF4B382F)),
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(bottom = dialSize * 0.175f),
+                            .padding(bottom = dialSize * 0.228f),
                     ) {
                         Text(
                             text = formatted,
                             style = TextStyle(
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = if (compactMode) 15.sp else 19.sp,
+                                fontSize = if (compactMode) 14.sp else 18.sp,
                                 fontFeatureSettings = "tnum",
                             ),
                             color = Color(0xFFFBF5EE),
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 3.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.5.dp),
                         )
                     }
                 }
 
-                Text(
-                    text = "${tick.pomodoroPhase.label} · ${if (tick.isRunning) "In Deep Sanctuary Flow" else "Ready to Begin Flow"}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color(0xFFE8643B),
-                    maxLines = 1,
-                )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = "${tick.pomodoroPhase.label} · ${if (tick.isRunning) "In Deep Sanctuary Flow" else "Ready to Begin Flow"}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color(0xFFE8643B),
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = "CYCLE 0$cycleNum OF 04 · TACTILE RESONANCE",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 9.sp,
+                            letterSpacing = 1.sp,
+                        ),
+                        color = Color(0xFFA89484),
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }

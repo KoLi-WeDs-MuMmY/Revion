@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>@layer base{html,body{width:100%;margin:0;padding:0;background-color:#f7fafd;color:#181c1e;-webkit-tap-highlight-color:transparent;}body{overscroll-behavior-y:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "surface-bright": "#f7fafd", "on-tertiary": "#ffffff", "on-primary-fixed-variant": "#852400", "on-tertiary-fixed": "#321200", "surface-container": "#ebeef1", "error-container": "#ffdad6", "surface-container-low": "#f1f4f7", "surface": "#f7fafd", "surface-dim": "#d7dadd", "primary-container": "#ff5a1f", "primary-fixed": "#ffdbd0", "primary": "#ae3200", "on-background": "#181c1e", "on-error": "#ffffff", "on-primary-fixed": "#3a0b00", "tertiary-fixed-dim": "#ffb68b", "error": "#ba1a1a", "inverse-primary": "#ffb59e", "primary-fixed-dim": "#ffb59e", "on-tertiary-container": "#4a1f00", "surface-container-highest": "#e0e3e6", "tertiary-fixed": "#ffdbc8", "secondary-fixed-dim": "#c2c7d0", "on-tertiary-fixed-variant": "#753400", "outline": "#8f7067", "on-secondary": "#ffffff", "tertiary-container": "#e96f00", "on-secondary-fixed": "#171c23", "on-primary": "#ffffff", "secondary-fixed": "#dee3ec", "outline-variant": "#e4beb3", "surface-container-lowest": "#ffffff", "background": "#f7fafd", "surface-variant": "#e0e3e6", "on-surface": "#181c1e", "on-surface-variant": "#5b4038", "surface-container-high": "#e5e8eb", "on-secondary-fixed-variant": "#42474f", "on-primary-container": "#541400", "tertiary": "#994700", "on-error-container": "#93000a", "inverse-surface": "#2d3133", "secondary-container": "#dee3ec", "on-secondary-container": "#60656d", "surface-tint": "#ae3200", "inverse-on-surface": "#eef1f4", "secondary": "#5a5f67" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "gutter-desktop": "1.5rem", "space-xs": "0.25rem", "space-sm": "0.5rem", "space-md": "0.875rem", "gutter": "0.875rem", "space-2xl": "2.5rem", "margin": "1rem", "margin-desktop": "2rem", "space-lg": "1.25rem", "space-xl": "1.75rem" }, fontFamily: { "mono-metric-lg": ["JetBrains Mono"], "body-sm": ["Inter"], "display-lg-mobile": ["Space Grotesk"], "headline-md": ["Space Grotesk"], "body-lg": ["Inter"], "mono-metric-md": ["JetBrains Mono"], "headline-sm": ["Space Grotesk"], "headline-lg": ["Space Grotesk"], "body-md": ["Inter"], "label-micro": ["JetBrains Mono"], "display-lg": ["Space Grotesk"], "label-caps": ["JetBrains Mono"] }, fontSize: { "mono-metric-lg": ["36px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "body-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "400" }], "display-lg-mobile": ["32px", { "lineHeight": "36px", "letterSpacing": "-0.025em", "fontWeight": "700" }], "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600" }], "body-lg": ["16px", { "lineHeight": "24px", "letterSpacing": "0em", "fontWeight": "400" }], "mono-metric-md": ["22px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }], "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }], "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "body-md": ["14px", { "lineHeight": "20px", "letterSpacing": "0.005em", "fontWeight": "400" }], "label-micro": ["9px", { "lineHeight": "12px", "letterSpacing": "0.14em", "fontWeight": "700" }], "display-lg": ["44px", { "lineHeight": "48px", "letterSpacing": "-0.03em", "fontWeight": "700" }], "label-caps": ["11px", { "lineHeight": "14px", "letterSpacing": "0.12em", "fontWeight": "700" }] } } } };</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head><body class="bg-surface font-body-md text-body-md text-on-surface flex flex-col min-h-screen selection:bg-primary-fixed selection:text-on-primary-fixed"><header class="fixed top-0 w-full z-50 pt-safe bg-surface-container-low/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-sm"><div class="flex items-center justify-center w-7 h-7 rounded bg-surface-container-highest shadow-[inset_0_1px_1px_rgba(255,255,255,0.8),0_1px_2px_rgba(0,0,0,0.15)]"><span class="w-2 h-2 rounded-full bg-primary-container shadow-[0_0_8px_rgba(255,90,31,0.6)] animate-pulse"></span></div><div class="flex flex-col"><span class="font-label-micro text-label-micro uppercase text-on-surface-variant">REVION OS / CORE v2.4</span><span class="font-headline-sm text-headline-sm uppercase text-on-surface tracking-tight leading-none">Revion Home</span></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs bg-surface-container-highest/80 px-space-sm py-1 rounded shadow-[inset_0_1px_2px_rgba(0,0,0,0.08)]"><span class="font-label-micro text-label-micro text-on-surface-variant">DSP</span><span class="font-mono-metric-md text-[13px] leading-none text-primary font-bold">48k</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shadow-[inset_0_1px_1px_rgba(255,255,255,0.4),0_2px_4px_rgba(174,50,0,0.25)]"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full px-margin pt-16 pb-24 bg-surface flex-grow"><div class="flex flex-col w-full relative min-w-0 select-none pb-8">
+<!-- Atmospheric Procedural WebGL Background with Enhanced 3D Void -->
+<div class="fixed inset-0 pointer-events-none -z-10 overflow-hidden">
+<!-- STITCH_SHADER_START:ANIMATION_58 class="fixed inset-0 w-full h-full pointer-events-none" -->
+<div class="fixed inset-0 w-full h-full pointer-events-none" style="display:block;">
+<canvas id="shader-canvas-ANIMATION_58" style="display:block;width:100%;height:100%"></canvas>
+<script>
+(function() {
+  const canvas = document.getElementById('shader-canvas-ANIMATION_58');
+
+  // Sync the WebGL drawing-buffer size with the CSS-driven layout size.
+  // This fires on initial layout and whenever the element is resized.
+  function syncSize() {
+    const w = canvas.clientWidth  || 1280;
+    const h = canvas.clientHeight || 720;
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width  = w;
+      canvas.height = h;
+    }
+  }
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(syncSize).observe(canvas);
+  }
+  syncSize();
+
+  const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+  if (!gl) return;
+  const vs = `attribute vec2 a_position;
+varying vec2 v_texCoord;
+void main() {
+  v_texCoord = a_position * 0.5 + 0.5;
+  gl_Position = vec4(a_position, 0.0, 1.0);
+}`;
+  const fs = `// Quant Cybernetic Lens & Elevated 3D Spatial Holographic Void Shader
+// Deep obsidian space void with dynamic quantum energy vortex, volumetric caustic light sweep,
+// interactive mouse-reactive gravity well, glowing cosmic starfield, and floating neon orbital telemetry rings.
+precision highp float;
+uniform float u_time;
+uniform vec2 u_resolution;
+uniform vec2 u_mouse;
+varying vec2 v_texCoord;
+
+float hash(vec2 p) {
+    p = fract(p * vec2(234.34, 435.345));
+    p += dot(p, p + 34.23);
+    return fract(p.x * p.y);
+}
+
+float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash(i);
+    float b = hash(i + vec2(1.0, 0.0));
+    float c = hash(i + vec2(0.0, 1.0));
+    float d = hash(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+void main() {
+    vec2 uv = (gl_FragCoord.xy - 0.5 * u_resolution.xy) / min(u_resolution.x, u_resolution.y);
+    
+    // Smooth mouse parallax offset
+    vec2 m = (u_mouse / u_resolution - 0.5) * 0.4;
+    vec2 center = vec2(0.0, 0.08) + m;
+
+    // Atmospheric deep space gradient with obsidian graphite tones
+    vec3 col = mix(vec3(0.015, 0.018, 0.024), vec3(0.04, 0.05, 0.07), uv.y * 0.5 + 0.5);
+
+    float dist = length(uv - center);
+    float angle = atan(uv.y - center.y, uv.x - center.x);
+
+    // Dynamic volumetric energy sweep / caustic auroral wave
+    float wave = sin(angle * 3.0 + u_time * 0.8) * cos(dist * 12.0 - u_time * 1.2);
+    float caustic = smoothstep(0.3, 0.9, noise(uv * 4.0 + vec2(u_time * 0.15, -u_time * 0.1)));
+    
+    // Multi-tiered Holographic Event Horizon Rings (elevated 3D halo behind the dial)
+    float ring1 = abs(dist - 0.44 + sin(u_time * 0.9) * 0.01);
+    float ringGlow1 = exp(-ring1 * 26.0) * 0.65;
+    
+    float ring2 = abs(dist - 0.465 + cos(u_time * 0.7) * 0.015);
+    float ringGlow2 = exp(-ring2 * 36.0) * 0.75;
+
+    float outerHalo = exp(-dist * 1.5) * 0.4;
+
+    // Cybernetic color palette: electric cyan, ice-silver, deep photonic blue, and warm plasma amber rim
+    vec3 cyberSilver = vec3(0.90, 0.95, 1.0);
+    vec3 quantCyan = vec3(0.28, 0.72, 0.98);
+    vec3 deepBlue = vec3(0.08, 0.18, 0.38);
+    vec3 warmAmber = vec3(1.0, 0.42, 0.15);
+
+    col += deepBlue * outerHalo;
+    col += mix(quantCyan, cyberSilver, 0.5 + 0.5 * sin(u_time * 1.4 + angle * 2.0)) * (ringGlow1 + ringGlow2);
+    col += warmAmber * exp(-abs(dist - 0.41) * 45.0) * 0.45;
+
+    // Orbiting cyber satellites & quantum flare nodes
+    for (float i = 0.0; i < 5.0; i++) {
+        float speed = 0.45 + i * 0.15;
+        float orbitAngle = u_time * speed + i * 1.256;
+        float r = 0.45 + sin(u_time * 0.6 + i) * 0.02;
+        vec2 nodePos = center + vec2(cos(orbitAngle), sin(orbitAngle)) * r;
+        float dNode = length(uv - nodePos);
+        col += cyberSilver * exp(-dNode * 50.0) * 0.85;
+        col += quantCyan * exp(-dNode * 16.0) * 0.45;
+    }
+
+    // Dynamic depth stars & drifting quantum micro-motes with depth parallax
+    for (float layer = 1.0; layer <= 3.0; layer++) {
+        vec2 sp = uv * (layer * 4.0);
+        sp.y += u_time * (0.06 * layer);
+        sp.x += sin(u_time * 0.2 + sp.y * 0.8) * 0.06;
+        vec2 id = floor(sp);
+        vec2 f = fract(sp) - 0.5;
+        float h = hash(id);
+        if (h > 0.82) {
+            float twinkle = 0.5 + 0.5 * sin(u_time * 2.8 + h * 6.28);
+            float d = length(f - (vec2(hash(id + 1.2), hash(id + 3.8)) - 0.5) * 0.5);
+            vec3 pCol = (h > 0.91) ? warmAmber : (h > 0.86 ? quantCyan : cyberSilver);
+            col += pCol * exp(-d * 28.0) * twinkle * (0.4 / layer);
+        }
+    }
+
+    // Subtle holographic grid lines in ground plane for floating 3D perspective
+    float grid = (step(0.97, fract(uv.x * 12.0)) + step(0.97, fract((uv.y - u_time * 0.03) * 12.0))) * 0.025;
+    col += quantCyan * grid * smoothstep(0.8, 0.1, dist);
+
+    // Deep vignette
+    float vig = smoothstep(1.4, 0.4, dist);
+    col *= vig;
+
+    gl_FragColor = vec4(col, 1.0);
+}`;
+  function cs(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    return s;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, cs(gl.VERTEX_SHADER, vs));
+  gl.attachShader(prog, cs(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  const pos = gl.getAttribLocation(prog, 'a_position');
+  gl.enableVertexAttribArray(pos);
+  gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+  const uTime = gl.getUniformLocation(prog, 'u_time');
+  const uRes = gl.getUniformLocation(prog, 'u_resolution');
+  const uMouse = gl.getUniformLocation(prog, 'u_mouse');
+
+  // u_mouse is in pixel coordinates matching u_resolution (ShaderToy convention).
+  // Shaders that need normalized coords should use: u_mouse / u_resolution.
+  let mouse = { x: canvas.width / 2, y: canvas.height / 2 };
+  window.addEventListener('mousemove', (event) => {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width && rect.height) {
+      const nx = (event.clientX - rect.left) / rect.width;
+      const ny = 1.0 - (event.clientY - rect.top) / rect.height;
+      mouse.x = nx * canvas.width;
+      mouse.y = ny * canvas.height;
+    }
+  });
+
+  function render(t) {
+    if (typeof ResizeObserver === 'undefined') syncSize();
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    if (uTime) gl.uniform1f(uTime, t * 0.001);
+    if (uRes) gl.uniform2f(uRes, canvas.width, canvas.height);
+    if (uMouse) gl.uniform2f(uMouse, mouse.x, mouse.y);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    requestAnimationFrame(render);
+  }
+  render(0);
+})();
+</script>
+</div>
+<!-- STITCH_SHADER_END:ANIMATION_58 -->
+<div class="absolute inset-0 bg-gradient-to-b from-[#090b0e]/75 via-[#0e1217]/85 to-[#080a0d]/95 backdrop-blur-[2px]"></div>
+</div>
+<!-- Chamber Housing Container -->
+<div class="flex flex-col w-full gap-y-4 relative z-10">
+<!-- Top Status Bar & Micro Telemetry -->
+<div class="flex items-center justify-between px-space-xs pt-1">
+<div class="flex items-center gap-space-sm bg-[#12161c]/90 px-space-md py-1.5 rounded-full border border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.18),0_4px_12px_rgba(0,0,0,0.6)]">
+<span class="w-2 h-2 rounded-full bg-primary-container shadow-[0_0_8px_rgba(255,90,31,0.9)] animate-pulse"></span>
+<span class="font-label-micro text-label-micro uppercase tracking-wider text-[#d0d7e2]">QUANT SYNAPSE // V4.0</span>
+</div>
+<!-- Segmented Mode Pill with 3D Depth Chassis -->
+<div class="flex items-center p-1 bg-[#0f131a] rounded-full border border-white/10 shadow-[inset_0_2px_6px_rgba(0,0,0,0.9),0_4px_10px_rgba(0,0,0,0.4)]">
+<button class="px-space-md py-1 rounded-full font-label-caps text-label-caps uppercase transition-all duration-200 bg-gradient-to-b from-surface-container-lowest to-surface-container text-primary font-bold shadow-[0_2px_6px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.8)]" id="mode-pomo">
+          Pomo
+        </button>
+<button class="px-space-md py-1 rounded-full font-label-caps text-label-caps uppercase transition-all duration-200 text-secondary hover:text-[#e0e4eb]" id="mode-watch">
+          Watch
+        </button>
+</div>
+</div>
+<!-- Horizontal Swipeable Duration Presets Strip -->
+<div class="flex items-center gap-space-sm overflow-x-auto no-scrollbar py-1.5 -mx-margin px-margin">
+<button class="preset-btn flex-shrink-0 px-space-md py-2 rounded-full bg-gradient-to-b from-[#1b222d] to-[#121720] text-[#8e98a8] border border-white/10 font-mono-metric-md text-body-sm shadow-[0_4px_10px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.15)] active:translate-y-0.5 active:scale-95 transition-all duration-150" data-seconds="1500">
+        25 / 5
+      </button>
+<button class="preset-btn active-preset flex-shrink-0 px-space-lg py-2 rounded-full bg-gradient-to-b from-primary-container via-primary to-[#8c2200] text-on-primary font-mono-metric-md text-body-sm border-t border-white/40 shadow-[0_6px_18px_rgba(255,90,31,0.5),0_2px_0_#671b00,inset_0_1px_2px_rgba(255,255,255,0.6)] active:translate-y-0.5 active:scale-95 transition-all duration-150" data-seconds="3000">
+        50 / 10
+      </button>
+<button class="preset-btn flex-shrink-0 px-space-md py-2 rounded-full bg-gradient-to-b from-[#1b222d] to-[#121720] text-[#8e98a8] border border-white/10 font-mono-metric-md text-body-sm shadow-[0_4px_10px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.15)] active:translate-y-0.5 active:scale-95 transition-all duration-150" data-seconds="5400">
+        90 / 15
+      </button>
+<button class="preset-btn flex-shrink-0 px-space-md py-2 rounded-full bg-gradient-to-b from-[#1b222d] to-[#121720] text-[#8e98a8] border border-white/10 font-mono-metric-md text-body-sm shadow-[0_4px_10px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.15)] active:translate-y-0.5 active:scale-95 transition-all duration-150" data-seconds="600">
+        Rest
+      </button>
+<div class="flex items-center gap-1.5 bg-[#0f131a] p-1 rounded-full border border-white/10 shadow-[inset_0_2px_5px_rgba(0,0,0,0.8),0_2px_6px_rgba(0,0,0,0.3)]">
+<button class="w-7 h-7 rounded-full bg-gradient-to-b from-[#252e3c] to-[#161c24] text-[#c4ccd8] hover:text-white flex items-center justify-center font-mono-metric-md text-[13px] border border-white/15 shadow-[0_2px_4px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.2)] active:scale-90 transition-transform" id="adjust-minus">
+          -5
+        </button>
+<button class="w-7 h-7 rounded-full bg-gradient-to-b from-[#252e3c] to-[#161c24] text-[#c4ccd8] hover:text-white flex items-center justify-center font-mono-metric-md text-[13px] border border-white/15 shadow-[0_2px_4px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.2)] active:scale-90 transition-transform" id="adjust-plus">
+          +5
+        </button>
+</div>
+</div>
+<!-- Central 3D Cybernetic Quant Lens (Elevated with Deep Isometric Ground Lift) -->
+<div class="relative w-full aspect-square max-w-[332px] mx-auto flex items-center justify-center p-3 my-1">
+<!-- Ground Lift Cast Shadow Pedestal Disc -->
+<div class="absolute -bottom-6 w-3/4 h-12 bg-black/80 rounded-full blur-xl pointer-events-none transform scale-y-50"></div>
+<div class="absolute -bottom-2 w-4/5 h-8 bg-primary/25 rounded-full blur-2xl pointer-events-none"></div>
+<!-- Outer Machined Chamfered Bezel Ring (Floating 3D Lift) -->
+<div class="absolute inset-0 rounded-full bg-gradient-to-b from-[#424c5e] via-[#1c222b] to-[#070a0e] p-[3px] shadow-[0_32px_70px_-15px_rgba(0,0,0,0.92),0_18px_36px_-6px_rgba(255,90,31,0.28),inset_0_2px_4px_rgba(255,255,255,0.45),inset_0_-8px_16px_rgba(0,0,0,0.7)]">
+<!-- Step 2: Inner Chamfered Titanium Ring with Specular Crest -->
+<div class="w-full h-full rounded-full bg-gradient-to-tr from-[#0a0d13] via-[#161d27] to-[#2c3645] p-[2px] shadow-[inset_0_3px_5px_rgba(255,255,255,0.25),inset_0_-4px_8px_rgba(0,0,0,0.85)]">
+<!-- Step 3: Deep Recessed Inset Chamber Trench -->
+<div class="w-full h-full rounded-full bg-[#080b0f] relative overflow-hidden shadow-[inset_0_12px_24px_rgba(0,0,0,0.98),inset_0_1px_3px_rgba(0,0,0,1)]">
+<!-- Glass Specular Reflection Sheen (15 deg) -->
+<div class="absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.04] to-white/[0.14] pointer-events-none z-20"></div>
+<!-- Holographic Depth Backdrop Glow -->
+<div class="absolute inset-0 bg-radial from-primary/10 via-transparent to-transparent pointer-events-none z-0"></div>
+<!-- Subtle Precision Calibrated Tick Marks -->
+<svg class="absolute inset-0 w-full h-full p-3 opacity-55 pointer-events-none" viewbox="0 0 200 200">
+<circle cx="100" cy="100" fill="none" r="92" stroke="#252f3e" stroke-dasharray="1 7" stroke-width="1.2"></circle>
+<circle cx="100" cy="100" fill="none" r="84" stroke="#38475c" stroke-dasharray="2 12" stroke-width="1.5"></circle>
+<!-- Cardinal ticks with 3D Specular Highlight -->
+<line stroke="#ff5a1f" stroke-width="2.5" x1="100" x2="100" y1="4" y2="13"></line>
+<line stroke="#5a687d" stroke-width="1.5" x1="100" x2="100" y1="187" y2="196"></line>
+<line stroke="#5a687d" stroke-width="1.5" x1="4" x2="13" y1="100" y2="100"></line>
+<line stroke="#5a687d" stroke-width="1.5" x1="187" x2="196" y1="100" y2="100"></line>
+</svg>
+<!-- SVG Luminous Chronometric Arc -->
+<svg class="absolute inset-0 w-full h-full p-2.5 -rotate-90 pointer-events-none z-10" viewbox="0 0 200 200">
+<!-- Background Track Trench -->
+<circle cx="100" cy="100" fill="none" r="88" stroke="#121822" stroke-width="5.5"></circle>
+<circle class="opacity-60" cx="100" cy="100" fill="none" r="88" stroke="#000000" stroke-width="2"></circle>
+<!-- Glowing 3D Neon Progress Track -->
+<circle class="transition-all duration-300 shadow-[0_0_18px_rgba(255,90,31,0.95)]" cx="100" cy="100" fill="none" id="timer-progress-arc" r="88" stroke="#ff5a1f" stroke-dasharray="552.92" stroke-dashoffset="0" stroke-linecap="round" stroke-width="5.5"></circle>
+</svg>
+<!-- Sweeping Chronometric Indicator Arm Container -->
+<div class="absolute inset-0 flex items-center justify-center pointer-events-none z-20 transition-transform duration-300" id="hand-pivot">
+<div class="h-full w-1 flex flex-col justify-start items-center">
+<div class="w-3 h-3 rounded-full bg-primary-container border border-white/60 shadow-[0_0_12px_#ff5a1f,0_0_24px_#ff5a1f] mt-1"></div>
+<div class="w-[2px] h-10 bg-gradient-to-b from-[#ff5a1f] to-transparent"></div>
+</div>
+</div>
+<!-- Deep Concave Obsidian Core Cockpit (Readout Deck) -->
+<div class="absolute inset-7 rounded-full bg-gradient-to-b from-[#141a24] via-[#0d1117] to-[#05070a] border border-white/10 shadow-[inset_0_10px_22px_rgba(0,0,0,0.95),inset_0_1px_2px_rgba(255,255,255,0.18),0_8px_18px_rgba(0,0,0,0.8)] flex flex-col items-center justify-center p-4 z-10">
+<div class="flex items-center gap-1.5 mb-1 bg-[#0b0e14]/70 px-2.5 py-0.5 rounded-full border border-white/5">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-ping"></span>
+<span class="font-label-micro text-label-micro uppercase tracking-widest text-primary-fixed-dim">SYNAPSE CORE</span>
+</div>
+<!-- Glowing Digital Horology Counter -->
+<div class="relative py-1">
+<span class="font-mono-metric-lg text-display-lg-mobile text-[#f8fafc] tracking-tight font-bold drop-shadow-[0_0_20px_rgba(255,90,31,0.55)]" id="timer-digits">
+                50:00
+              </span>
+</div>
+<!-- Sub Telemetry Deck -->
+<div class="flex flex-col items-center gap-0.5 mt-0.5">
+<span class="font-label-caps text-label-caps uppercase tracking-wider text-[#9aa4b3]" id="session-label">QUANTUM SPRINT • 50M FLOW</span>
+<div class="flex items-center gap-1.5 mt-0.5 text-[#5e6978]">
+<span class="material-symbols-outlined text-[13px] text-primary">bolt</span>
+<span class="font-label-micro text-label-micro tracking-widest uppercase">STABLE 48.0 kHz</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Ergonomic Elevated 3D Touch Controls Deck -->
+<div class="flex items-center justify-between gap-space-sm px-space-xs mt-2">
+<!-- Quick Reset 3D Dial Button -->
+<button class="w-14 h-14 min-h-[52px] min-w-[52px] flex items-center justify-center rounded-2xl bg-gradient-to-b from-[#1e2531] to-[#10141a] text-[#a1adbe] border-t border-white/20 border-b border-black/80 shadow-[0_8px_16px_rgba(0,0,0,0.6),0_3px_0_#090b0f,inset_0_1px_1px_rgba(255,255,255,0.2)] active:translate-y-1 active:shadow-[0_2px_4px_rgba(0,0,0,0.6),inset_0_2px_4px_rgba(0,0,0,0.8)] transition-all" id="reset-btn">
+<span class="material-symbols-outlined text-[24px]">restart_alt</span>
+</button>
+<!-- Primary Action CTA Button: Elevated 3D Chassis ENGAGE FLOW -->
+<button class="flex-1 min-h-[54px] rounded-2xl bg-gradient-to-b from-[#ff6b33] via-primary to-[#781e00] text-on-primary flex items-center justify-center gap-space-sm px-space-lg border-t border-white/40 border-b border-[#4d1300] shadow-[0_12px_24px_-4px_rgba(255,90,31,0.5),0_4px_0_#5e1700,inset_0_1px_2px_rgba(255,255,255,0.6)] active:translate-y-1 active:shadow-[0_3px_8px_rgba(255,90,31,0.4),inset_0_2px_4px_rgba(0,0,0,0.4)] active:scale-[0.99] transition-all" id="primary-toggle-btn">
+<span class="material-symbols-outlined text-[26px] transition-transform drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" id="primary-icon" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+<span class="font-headline-sm text-headline-sm uppercase tracking-wide font-bold drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]" id="primary-text">ENGAGE FLOW</span>
+</button>
+<!-- Auditory Chime / Mute 3D Button -->
+<button class="w-14 h-14 min-h-[52px] min-w-[52px] flex items-center justify-center rounded-2xl bg-gradient-to-b from-[#1e2531] to-[#10141a] text-primary-container border-t border-white/20 border-b border-black/80 shadow-[0_8px_16px_rgba(0,0,0,0.6),0_3px_0_#090b0f,inset_0_1px_1px_rgba(255,255,255,0.2)] active:translate-y-1 active:shadow-[0_2px_4px_rgba(0,0,0,0.6),inset_0_2px_4px_rgba(0,0,0,0.8)] transition-all" id="chime-btn">
+<span class="material-symbols-outlined text-[22px]">volume_up</span>
+</button>
+</div>
+<!-- Soundscape Elevated Frosted 3D Glassmorphic Pill -->
+<div class="flex items-center justify-between px-space-md py-3 rounded-2xl bg-gradient-to-b from-[#161c25]/90 to-[#0e1218]/90 backdrop-blur-xl border border-white/15 shadow-[0_16px_32px_-8px_rgba(0,0,0,0.6),inset_0_1px_2px_rgba(255,255,255,0.15)]">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-9 h-9 rounded-xl bg-gradient-to-b from-[#232c3a] to-[#13171f] flex items-center justify-center text-primary-container flex-shrink-0 border border-white/10 shadow-[0_3px_8px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.25)]">
+<span class="material-symbols-outlined text-[19px]">graphic_eq</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-caps text-label-caps text-[#d6deeb] truncate uppercase">Kyoto Rain &amp; Deep Void</span>
+<span class="font-body-sm text-body-sm text-[#7e8b9d]">Neural Binaural 432 Hz</span>
+</div>
+</div>
+<!-- Animated Equalizer Bars -->
+<div class="flex items-end gap-1.5 h-4 flex-shrink-0 pl-2">
+<span class="w-1 bg-primary-container rounded-full h-3 animate-pulse shadow-[0_0_6px_#ff5a1f]"></span>
+<span class="w-1 bg-primary rounded-full h-4 animate-bounce shadow-[0_0_6px_#ae3200]"></span>
+<span class="w-1 bg-primary-container rounded-full h-2 animate-pulse shadow-[0_0_6px_#ff5a1f]"></span>
+<span class="w-1 bg-primary-fixed-dim rounded-full h-3.5 animate-bounce shadow-[0_0_6px_#ffb59e]"></span>
+</div>
+</div>
+<!-- Quick-Start Focus Deck (Elevated 3D Frosted Card Grid) -->
+<div class="flex flex-col gap-space-sm mt-1">
+<div class="flex items-center justify-between px-space-xs">
+<span class="font-label-caps text-label-caps uppercase text-[#8893a4] tracking-wider">Active Focus Matrix</span>
+<span class="font-label-micro text-label-micro uppercase text-primary font-bold">99.4% Flow Synchrony</span>
+</div>
+<div class="grid grid-cols-2 gap-space-sm">
+<!-- Subject Card 1 -->
+<div class="subject-card flex flex-col justify-between p-space-md rounded-2xl bg-gradient-to-b from-[#181f2a]/95 to-[#0e1219]/95 backdrop-blur-xl border border-white/15 shadow-[0_16px_32px_-8px_rgba(0,0,0,0.65),inset_0_1px_2px_rgba(255,255,255,0.18)] active:translate-y-0.5 active:shadow-[0_8px_16px_-4px_rgba(0,0,0,0.7)] transition-all cursor-pointer" data-mins="78">
+<div class="flex items-center justify-between mb-2">
+<span class="w-7 h-7 rounded-lg bg-[#ff5a1f]/20 border border-[#ff5a1f]/30 flex items-center justify-center text-primary-container shadow-[0_2px_6px_rgba(255,90,31,0.25)]">
+<span class="material-symbols-outlined text-[15px]">psychology</span>
+</span>
+<span class="font-label-micro text-label-micro text-[#8692a3]">STAGE 3</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-[#e3e8f0]">Physics</span>
+<div class="flex items-center justify-between mt-1">
+<span class="font-mono-metric-md text-body-sm text-[#9aa4b2]">1h 18m</span>
+<span class="material-symbols-outlined text-[19px] text-[#6b7787] hover:text-primary">play_circle</span>
+</div>
+</div>
+</div>
+<!-- Subject Card 2 -->
+<div class="subject-card flex flex-col justify-between p-space-md rounded-2xl bg-gradient-to-b from-[#181f2a]/95 to-[#0e1219]/95 backdrop-blur-xl border border-white/15 shadow-[0_16px_32px_-8px_rgba(0,0,0,0.65),inset_0_1px_2px_rgba(255,255,255,0.18)] active:translate-y-0.5 active:shadow-[0_8px_16px_-4px_rgba(0,0,0,0.7)] transition-all cursor-pointer" data-mins="47">
+<div class="flex items-center justify-between mb-2">
+<span class="w-7 h-7 rounded-lg bg-[#3b82f6]/20 border border-[#3b82f6]/30 flex items-center justify-center text-[#60a5fa] shadow-[0_2px_6px_rgba(59,130,246,0.25)]">
+<span class="material-symbols-outlined text-[15px]">science</span>
+</span>
+<span class="font-label-micro text-label-micro text-[#8692a3]">LAB 04</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-[#e3e8f0]">Chemistry</span>
+<div class="flex items-center justify-between mt-1">
+<span class="font-mono-metric-md text-body-sm text-[#9aa4b2]">47m</span>
+<span class="material-symbols-outlined text-[19px] text-[#6b7787] hover:text-primary">play_circle</span>
+</div>
+</div>
+</div>
+<!-- Subject Card 3 -->
+<div class="subject-card flex flex-col justify-between p-space-md rounded-2xl bg-gradient-to-b from-[#181f2a]/95 to-[#0e1219]/95 backdrop-blur-xl border border-white/15 shadow-[0_16px_32px_-8px_rgba(0,0,0,0.65),inset_0_1px_2px_rgba(255,255,255,0.18)] active:translate-y-0.5 active:shadow-[0_8px_16px_-4px_rgba(0,0,0,0.7)] transition-all cursor-pointer" data-mins="36">
+<div class="flex items-center justify-between mb-2">
+<span class="w-7 h-7 rounded-lg bg-[#10b981]/20 border border-[#10b981]/30 flex items-center justify-center text-[#34d399] shadow-[0_2px_6px_rgba(16,185,129,0.25)]">
+<span class="material-symbols-outlined text-[15px]">biotech</span>
+</span>
+<span class="font-label-micro text-label-micro text-[#8692a3]">FIELD</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-[#e3e8f0]">Biology</span>
+<div class="flex items-center justify-between mt-1">
+<span class="font-mono-metric-md text-body-sm text-[#9aa4b2]">36m</span>
+<span class="material-symbols-outlined text-[19px] text-[#6b7787] hover:text-primary">play_circle</span>
+</div>
+</div>
+</div>
+<!-- Subject Card 4 -->
+<div class="subject-card flex flex-col justify-between p-space-md rounded-2xl bg-gradient-to-b from-[#181f2a]/95 to-[#0e1219]/95 backdrop-blur-xl border border-white/15 shadow-[0_16px_32px_-8px_rgba(0,0,0,0.65),inset_0_1px_2px_rgba(255,255,255,0.18)] active:translate-y-0.5 active:shadow-[0_8px_16px_-4px_rgba(0,0,0,0.7)] transition-all cursor-pointer" data-mins="33">
+<div class="flex items-center justify-between mb-2">
+<span class="w-7 h-7 rounded-lg bg-[#f59e0b]/20 border border-[#f59e0b]/30 flex items-center justify-center text-[#fbbf24] shadow-[0_2px_6px_rgba(245,158,11,0.25)]">
+<span class="material-symbols-outlined text-[15px]">calculate</span>
+</span>
+<span class="font-label-micro text-label-micro text-[#8692a3]">CALC II</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-[#e3e8f0]">Maths</span>
+<div class="flex items-center justify-between mt-1">
+<span class="font-mono-metric-md text-body-sm text-[#9aa4b2]">33m</span>
+<span class="material-symbols-outlined text-[19px] text-[#6b7787] hover:text-primary">play_circle</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Daily Synapse Coherence Bar (Elevated 3D Frosted Card) -->
+<div class="flex flex-col gap-2 p-space-md rounded-2xl bg-gradient-to-b from-[#161c25]/90 to-[#0e1218]/90 backdrop-blur-xl border border-white/15 shadow-[0_16px_32px_-8px_rgba(0,0,0,0.6),inset_0_1px_2px_rgba(255,255,255,0.15)]">
+<div class="flex items-center justify-between">
+<span class="font-label-caps text-label-caps uppercase text-[#8b96a7]">Daily Quota // Target 5.0h</span>
+<span class="font-mono-metric-md text-body-sm text-[#e2e7ef]">3.2h / 5.0h</span>
+</div>
+<!-- Segmented Bar Track with Inset 3D Trench -->
+<div class="w-full h-2.5 rounded-full bg-[#0a0d12] overflow-hidden flex gap-1 p-0.5 border border-white/5 shadow-[inset_0_2px_4px_rgba(0,0,0,0.9)]">
+<div class="h-full rounded-full bg-primary-container flex-1 shadow-[0_0_8px_rgba(255,90,31,0.7)]"></div>
+<div class="h-full rounded-full bg-primary flex-1 shadow-[0_0_8px_rgba(174,50,0,0.7)]"></div>
+<div class="h-full rounded-full bg-primary-container flex-1 shadow-[0_0_6px_rgba(255,90,31,0.5)]"></div>
+<div class="h-full rounded-full bg-[#202733] flex-1"></div>
+<div class="h-full rounded-full bg-[#161b24] flex-1"></div>
+</div>
+</div>
+</div>
+</div>
+<script>
+(function() {
+  let totalDuration = 3000;
+  let remainingSeconds = 3000;
+  let timerInterval = null;
+  let isRunning = false;
+
+  const circumference = 2 * Math.PI * 88; // 552.92
+  const progressArc = document.getElementById('timer-progress-arc');
+  const timerDigits = document.getElementById('timer-digits');
+  const handPivot = document.getElementById('hand-pivot');
+  const primaryBtn = document.getElementById('primary-toggle-btn');
+  const primaryIcon = document.getElementById('primary-icon');
+  const primaryText = document.getElementById('primary-text');
+  const resetBtn = document.getElementById('reset-btn');
+  const sessionLabel = document.getElementById('session-label');
+  const presetButtons = document.querySelectorAll('.preset-btn');
+  const subjectCards = document.querySelectorAll('.subject-card');
+  const adjustPlus = document.getElementById('adjust-plus');
+  const adjustMinus = document.getElementById('adjust-minus');
+  const modePomo = document.getElementById('mode-pomo');
+  const modeWatch = document.getElementById('mode-watch');
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  }
+
+  function updateDisplay() {
+    timerDigits.textContent = formatTime(remainingSeconds);
+    const fraction = remainingSeconds / totalDuration;
+    const offset = circumference * (1 - fraction);
+    progressArc.style.strokeDashoffset = offset;
+
+    const angle = (1 - fraction) * 360;
+    handPivot.style.transform = `rotate(${angle}deg)`;
+  }
+
+  function toggleTimer() {
+    if (isRunning) {
+      clearInterval(timerInterval);
+      isRunning = false;
+      primaryIcon.textContent = 'play_arrow';
+      primaryText.textContent = 'RESUME FLOW';
+      primaryBtn.classList.remove('animate-pulse');
+    } else {
+      isRunning = true;
+      primaryIcon.textContent = 'pause';
+      primaryText.textContent = 'HOLD FLOW';
+      primaryBtn.classList.add('animate-pulse');
+      timerInterval = setInterval(() => {
+        if (remainingSeconds > 0) {
+          remainingSeconds--;
+          updateDisplay();
+        } else {
+          clearInterval(timerInterval);
+          isRunning = false;
+          primaryIcon.textContent = 'replay';
+          primaryText.textContent = 'CYCLE COMPLETE';
+          primaryBtn.classList.remove('animate-pulse');
+          if (navigator.vibrate) navigator.vibrate([100, 100, 200]);
+        }
+      }, 1000);
+    }
+  }
+
+  function setPreset(sec, labelText) {
+    if (isRunning) {
+      clearInterval(timerInterval);
+      isRunning = false;
+      primaryIcon.textContent = 'play_arrow';
+      primaryText.textContent = 'ENGAGE FLOW';
+      primaryBtn.classList.remove('animate-pulse');
+    }
+    totalDuration = sec;
+    remainingSeconds = sec;
+    if (labelText) sessionLabel.textContent = labelText;
+    updateDisplay();
+  }
+
+  presetButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      presetButtons.forEach(b => {
+        b.classList.remove('active-preset', 'bg-gradient-to-b', 'from-primary-container', 'via-primary', 'to-[#8c2200]', 'text-on-primary', 'shadow-[0_6px_18px_rgba(255,90,31,0.5)]', 'border-t', 'border-white/40');
+        b.classList.add('bg-gradient-to-b', 'from-[#1b222d]', 'to-[#121720]', 'text-[#8e98a8]', 'border', 'border-white/10');
+      });
+      btn.classList.add('active-preset', 'bg-gradient-to-b', 'from-primary-container', 'via-primary', 'to-[#8c2200]', 'text-on-primary', 'shadow-[0_6px_18px_rgba(255,90,31,0.5)]', 'border-t', 'border-white/40');
+      btn.classList.remove('from-[#1b222d]', 'to-[#121720]', 'text-[#8e98a8]');
+      
+      const secs = parseInt(btn.getAttribute('data-seconds'), 10);
+      const m = Math.floor(secs / 60);
+      setPreset(secs, `QUANTUM SPRINT • ${m}M FLOW`);
+    });
+  });
+
+  subjectCards.forEach(card => {
+    card.addEventListener('click', () => {
+      const mins = parseInt(card.getAttribute('data-mins'), 10);
+      const title = card.querySelector('.font-headline-sm').textContent;
+      setPreset(mins * 60, `${title.toUpperCase()} • ${mins}M FLOW`);
+      toggleTimer();
+    });
+  });
+
+  primaryBtn.addEventListener('click', toggleTimer);
+
+  resetBtn.addEventListener('click', () => {
+    if (isRunning) {
+      clearInterval(timerInterval);
+      isRunning = false;
+      primaryIcon.textContent = 'play_arrow';
+      primaryText.textContent = 'ENGAGE FLOW';
+      primaryBtn.classList.remove('animate-pulse');
+    }
+    remainingSeconds = totalDuration;
+    updateDisplay();
+  });
+
+  adjustPlus.addEventListener('click', () => {
+    totalDuration += 300;
+    remainingSeconds += 300;
+    updateDisplay();
+  });
+
+  adjustMinus.addEventListener('click', () => {
+    if (totalDuration > 300 && remainingSeconds > 300) {
+      totalDuration -= 300;
+      remainingSeconds -= 300;
+      updateDisplay();
+    }
+  });
+
+  modePomo.addEventListener('click', () => {
+    modePomo.classList.add('bg-gradient-to-b', 'from-surface-container-lowest', 'to-surface-container', 'text-primary', 'font-bold');
+    modePomo.classList.remove('text-secondary');
+    modeWatch.classList.remove('bg-gradient-to-b', 'from-surface-container-lowest', 'to-surface-container', 'text-primary', 'font-bold');
+    modeWatch.classList.add('text-secondary');
+    setPreset(3000, 'QUANTUM SPRINT • 50M FLOW');
+  });
+
+  modeWatch.addEventListener('click', () => {
+    modeWatch.classList.add('bg-gradient-to-b', 'from-surface-container-lowest', 'to-surface-container', 'text-primary', 'font-bold');
+    modeWatch.classList.remove('text-secondary');
+    modePomo.classList.remove('bg-gradient-to-b', 'from-surface-container-lowest', 'to-surface-container', 'text-primary', 'font-bold');
+    modePomo.classList.add('text-secondary');
+    setPreset(3600, 'ANALOG CHRONO • CONTINUOUS');
+  });
+
+  updateDisplay();
+})();
+</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface-container-low/95 backdrop-blur-xl shadow-[0_-2px_12px_rgba(0,0,0,0.06)]" data-active-classes="bg-surface-container-lowest text-primary shadow-[inset_0_1px_1px_rgba(255,255,255,1),0_2px_4px_rgba(0,0,0,0.12)] border-t border-white/60"><div class="h-20 px-gutter flex items-center justify-around gap-space-xs"><a class="flex flex-col items-center justify-center flex-1 h-14 rounded-lg text-on-surface-variant hover:text-on-surface transition-all duration-150" data-path="revion-home" href="#"><span class="material-symbols-outlined text-[22px]">timer</span><span class="font-label-caps text-label-caps uppercase mt-1">Clock</span></a><a class="flex flex-col items-center justify-center flex-1 h-14 rounded-lg text-on-surface-variant hover:text-on-surface transition-all duration-150" data-path="audio-engine" href="#"><span class="material-symbols-outlined text-[22px]">equalizer</span><span class="font-label-caps text-label-caps uppercase mt-1">Engine</span></a><a class="flex flex-col items-center justify-center flex-1 h-14 rounded-lg text-on-surface-variant hover:text-on-surface transition-all duration-150" data-path="preset-matrix" href="#"><span class="material-symbols-outlined text-[22px]">grid_view</span><span class="font-label-caps text-label-caps uppercase mt-1">Presets</span></a><a class="flex flex-col items-center justify-center flex-1 h-14 rounded-lg text-on-surface-variant hover:text-on-surface transition-all duration-150" data-path="device-settings" href="#"><span class="material-symbols-outlined text-[22px]">tune</span><span class="font-label-caps text-label-caps uppercase mt-1">Config</span></a></div></nav></body></html>

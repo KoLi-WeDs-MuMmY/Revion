@@ -448,6 +448,7 @@ private fun GrokStudioTimerPane(
                 clockTheme = clockTheme,
                 motionIntensity = motionIntensity,
                 compactMode = compact,
+                completedCycles = state.completedCycles,
                 tagLabel = activeTagLabel,
                 isTagActive = state.activeSubjectName != null,
                 focusLockArmed = state.focusLockArmed,
@@ -465,6 +466,10 @@ private fun GrokStudioTimerPane(
                 onOpenQuickSettings = onOpenClockSwitcher,
                 modifier = Modifier.testTag("timer_flip_clock_display"),
             )
+        }
+
+        val baseTodaySubjectSeconds = remember(state.todaySubjectSeconds) {
+            state.todaySubjectSeconds.values.sum()
         }
 
         if (showDualBay) {
@@ -499,7 +504,7 @@ private fun GrokStudioTimerPane(
                     )
                 }
 
-                // Right Studio Bay: Today by Subject Quick-Launch + Acoustic White Noise Sanctuary
+                // Right Studio Bay: Daily Quota, Coherence Sparkline, Acoustic Sanctuary & Subjects
                 Column(
                     modifier = Modifier
                         .weight(0.88f)
@@ -507,6 +512,17 @@ private fun GrokStudioTimerPane(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    DailyQuotaStudioCard(
+                        baseTodayStudySeconds = baseTodaySubjectSeconds,
+                        clockTickFlow = clockTickFlow,
+                    )
+                    CognitiveCoherenceSparklineCard(
+                        completedCycles = state.completedCycles,
+                        todayTotalStudySeconds = state.todayTotalStudySeconds,
+                        isRunning = state.isRunning,
+                        isPaused = state.isPaused,
+                        recentHistory = state.rawDailyStudyHistory,
+                    )
                     AcousticSanctuaryNoiseCard(
                         profile = state.soundscapeProfile,
                         isPlaying = state.isSoundscapePlaying,
@@ -550,6 +566,17 @@ private fun GrokStudioTimerPane(
                     onToggleSoundscape = onToggleSoundscapePlaying,
                 )
                 if (!isCompactPane) {
+                    DailyQuotaStudioCard(
+                        baseTodayStudySeconds = baseTodaySubjectSeconds,
+                        clockTickFlow = clockTickFlow,
+                    )
+                    CognitiveCoherenceSparklineCard(
+                        completedCycles = state.completedCycles,
+                        todayTotalStudySeconds = state.todayTotalStudySeconds,
+                        isRunning = state.isRunning,
+                        isPaused = state.isPaused,
+                        recentHistory = state.rawDailyStudyHistory,
+                    )
                     AcousticSanctuaryNoiseCard(
                         profile = state.soundscapeProfile,
                         isPlaying = state.isSoundscapePlaying,
