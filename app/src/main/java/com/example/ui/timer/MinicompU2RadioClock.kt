@@ -1,15 +1,15 @@
 package com.example.ui.timer
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,6 +20,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,10 +38,10 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -49,7 +50,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -68,7 +68,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -76,9 +75,11 @@ import com.example.model.LiveClockTick
 import com.example.model.PomodoroPhase
 import com.example.model.StudyTimerMode
 import com.example.ui.theme.JetBrainsMonoFamily
+import com.example.ui.theme.rememberScreenLayoutMetrics
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -125,10 +126,9 @@ fun HardwareRadioU2ClockInstrument(
     val tick by clockTickFlow.collectAsStateWithLifecycle()
     val formattedTime = formatRadioTimecode(tick)
 
-    // Smooth analog VU needle sweep across the -30 dB to 0 dB scale
+    // Smooth analog VU needle target angle across the -30 dB to 0 dB scale (animated in leaf)
     val targetNeedleAngle = remember(tick.displaySeconds, tick.isRunning, tick.isPaused, tick.mode, tick.focusDurationMinutes) {
         if (!tick.isRunning && !tick.isPaused) {
-            // Reflects configured focus compression subtly even while idle
             val normalizedFocus = ((tick.focusDurationMinutes - 15f) / 75f).coerceIn(0f, 1f)
             -34f + (normalizedFocus * 22f)
         } else {
@@ -140,55 +140,31 @@ fun HardwareRadioU2ClockInstrument(
             -40f + (ratio * 82f)
         }
     }
-    val animatedNeedleAngle by animateFloatAsState(
-        targetValue = targetNeedleAngle,
-        animationSpec = spring(dampingRatio = 0.68f, stiffness = 200f),
-        label = "minicompVuNeedle",
-    )
 
-    // Subtle live vacuum-tube glow & pinhole LED pulse when active
-    val pulseTransition = rememberInfiniteTransition(label = "minicompTubePulse")
-    val livePulse by pulseTransition.animateFloat(
-        initialValue = 0.72f,
-        targetValue = 1.0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1600, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "tubeGlowBreath",
-    )
-    val tubeGlowAlpha = if (tick.isRunning) livePulse else 0.78f
-
-    // Rotary knob physical angles synced to live focus & break minutes
+    // Rotary knob target angles synced to live focus & break minutes (animated inside each dial leaf)
     val compressAngleTarget = remember(tick.focusDurationMinutes) {
         val ratio = ((tick.focusDurationMinutes - 15f) / 75f).coerceIn(0f, 1f)
         -125f + (ratio * 250f)
     }
-    val compressAngle by animateFloatAsState(
-        targetValue = compressAngleTarget,
-        animationSpec = spring(dampingRatio = 0.78f, stiffness = 340f),
-        label = "compressDialAngle",
-    )
 
     val makeUpAngleTarget = remember(tick.breakDurationMinutes, tick.pomodoroPhase) {
         val ratio = ((tick.breakDurationMinutes - 5f) / 20f).coerceIn(0f, 1f)
         val base = -115f + (ratio * 230f)
         if (tick.pomodoroPhase == PomodoroPhase.BREAK) base + 18f else base
     }
-    val makeUpAngle by animateFloatAsState(
-        targetValue = makeUpAngleTarget,
-        animationSpec = spring(dampingRatio = 0.78f, stiffness = 340f),
-        label = "makeUpDialAngle",
-    )
+
+    val metrics = rememberScreenLayoutMetrics()
 
     // Outer container leaving breathing space for top-right cable stem & right-edge knurled jog-wheel
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .widthIn(max = if (compactMode) 520.dp else 560.dp)
-            .padding(top = 18.dp, end = 10.dp)
+            .padding(top = 18.dp, end = 10.dp, bottom = 6.dp)
             .testTag("clock_theme_hardware_radio_u2"),
     ) {
+        val isPortraitLayout = !metrics.isLandscape16By9 || maxWidth < 380.dp
+
         // 1. Top-Right Protruding Audio/Power Cable with Metallic Gold/Orange Collar
         Column(
             modifier = Modifier
@@ -275,7 +251,6 @@ fun HardwareRadioU2ClockInstrument(
                     ),
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    // Neon orange top & bottom anodized rings
                     val trimH = 5.dp.toPx()
                     drawRect(
                         brush = Brush.horizontalGradient(listOf(Color(0xFFEA580C), Color(0xFFFB923C))),
@@ -287,7 +262,6 @@ fun HardwareRadioU2ClockInstrument(
                         topLeft = Offset(0f, size.height - trimH),
                         size = Size(size.width, trimH),
                     )
-                    // Horizontal machined knurled ridges
                     val step = 3.dp.toPx()
                     var y = trimH + 2.dp.toPx()
                     while (y < size.height - trimH - 1.dp.toPx()) {
@@ -309,43 +283,69 @@ fun HardwareRadioU2ClockInstrument(
             }
         }
 
-        // 3. MAIN MATTE ANODIZED ALUMINUM CHASSIS
+        // 3. MAIN MATTE ANODIZED ALUMINUM CHASSIS WITH SOFT CAST SHADOW & EXTRUDED THICKNESS LIP
         val chassisShape = RoundedCornerShape(if (compactMode) 28.dp else 32.dp)
-        Surface(
-            shape = chassisShape,
-            color = Color(0xFFE6E9EE),
-            border = BorderStroke(1.2.dp, Color(0xFFB5BCC7)),
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(
-                    elevation = 16.dp,
-                    shape = chassisShape,
-                    ambientColor = Color(0x66000000),
-                    spotColor = Color(0x80000000),
-                ),
+                .padding(bottom = 5.dp),
         ) {
+            // Soft cast ground shadow + extruded lower aluminum thickness wall
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .offset(y = 5.dp)
+                    .cssDropShadow(
+                        shape = chassisShape,
+                        bloomColor = Color.Transparent,
+                        contactColor = Color(0x72000000),
+                        contactBlur = 18.dp,
+                        contactOffsetY = 7.dp,
+                        contactSpread = (-1).dp,
+                    )
+                    .clip(chassisShape)
+                    .drawWithCache {
+                        val thicknessBrush = Brush.verticalGradient(
+                            colors = listOf(
+                                Color(0xFFB4BCC8),
+                                Color(0xFF9EA7B5),
+                                Color(0xFF8B95A3),
+                            ),
+                        )
+                        onDrawBehind {
+                            drawRect(brush = thicknessBrush)
+                        }
+                    },
+            )
+
+            // Main Top Anodized Chassis Plate (cached once in drawWithCache)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        Brush.radialGradient(
+                    .clip(chassisShape)
+                    .drawWithCache {
+                        val chassisBrush = Brush.radialGradient(
                             colors = listOf(
                                 Color(0xFFF6F7FA),
                                 Color(0xFFE4E8ED),
-                                Color(0xFFCCD3DD),
+                                Color(0xFFCFD6E0),
                             ),
-                            center = Offset(140f, 80f),
-                            radius = 950f,
-                        ),
-                    )
-                    // Crisp 1dp top-edge specular studio highlight
-                    .border(
-                        width = 1.dp,
-                        brush = Brush.verticalGradient(
-                            listOf(Color(0xE6FFFFFF), Color(0x33FFFFFF), Color(0x28000000)),
-                        ),
-                        shape = chassisShape,
-                    ),
+                            center = Offset(size.width * 0.16f, size.height * 0.12f),
+                            radius = max(size.width, size.height) * 1.18f,
+                        )
+                        val bevelStroke = Stroke(width = 1.dp.toPx())
+                        val bevelBrush = Brush.verticalGradient(
+                            listOf(
+                                Color(0xCCFFFFFF),
+                                Color(0x28FFFFFF),
+                                Color(0x24000000),
+                            ),
+                        )
+                        onDrawBehind {
+                            drawRect(brush = chassisBrush)
+                            drawRect(brush = bevelBrush, style = bevelStroke)
+                        }
+                    },
             ) {
                 Column(
                     modifier = Modifier
@@ -354,101 +354,86 @@ fun HardwareRadioU2ClockInstrument(
                             start = if (compactMode) 14.dp else 18.dp,
                             end = if (compactMode) 14.dp else 18.dp,
                             top = if (compactMode) 14.dp else 18.dp,
-                            bottom = if (compactMode) 16.dp else 20.dp,
+                            bottom = if (compactMode) 15.dp else 19.dp,
                         ),
-                    verticalArrangement = Arrangement.spacedBy(if (compactMode) 14.dp else 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (compactMode) 13.dp else 16.dp),
                 ) {
-                    // ── TOP DECK: 58% Recessed CRT VU Screen | 42% Speaker Sub-Housing & 3 Mechanical Keys ──
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(if (compactMode) 10.dp else 14.dp),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        // LEFT BAY: Recessed Amber Vacuum-Tube CRT Display
+                    if (isPortraitLayout) {
+                        // ── 9:16 PORTRAIT STACK: CRT full width -> Speaker centered above 3-key row -> Dials & brand ──
                         MinicompCrtVuScreen(
                             tick = tick,
                             formattedTime = formattedTime,
                             tagLabel = tagLabel,
-                            needleAngle = animatedNeedleAngle,
-                            tubeGlowAlpha = tubeGlowAlpha,
+                            targetNeedleAngle = targetNeedleAngle,
                             compactMode = compactMode,
-                            modifier = Modifier.weight(0.57f),
+                            modifier = Modifier.fillMaxWidth(),
                         )
 
-                        // RIGHT BAY: Elevated Speaker Grille Block + 3 Mechanical Push Keys
-                        Column(
-                            modifier = Modifier.weight(0.43f),
-                            verticalArrangement = Arrangement.spacedBy(if (compactMode) 9.dp else 12.dp),
+                        MinicompSpeakerPlate(
+                            mode = tick.mode,
+                            compactMode = compactMode,
+                            centeredGrille = true,
+                            onToggleMode = onToggleMode,
+                            onTapSpeakerSettings = onOpenQuickSettings,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+
+                        MinicompKeysRow(
+                            isTagActive = isTagActive,
+                            focusLockArmed = focusLockArmed,
+                            isRunning = tick.isRunning,
+                            isPaused = tick.isPaused,
+                            compactMode = compactMode,
+                            keySpacing = 8.dp,
+                            onOpenTagPicker = onOpenTagPicker,
+                            onToggleFocusLock = onToggleFocusLock,
+                            onPrimaryAction = onPrimaryAction,
+                        )
+                    } else {
+                        // ── 16:9 LANDSCAPE SIDE-BY-SIDE: 57% Recessed CRT | 43% Speaker Sub-Plate & 3 Mechanical Keys ──
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(if (compactMode) 10.dp else 14.dp),
+                            verticalAlignment = Alignment.Top,
                         ) {
-                            MinicompSpeakerPlate(
-                                mode = tick.mode,
+                            MinicompCrtVuScreen(
+                                tick = tick,
+                                formattedTime = formattedTime,
+                                tagLabel = tagLabel,
+                                targetNeedleAngle = targetNeedleAngle,
                                 compactMode = compactMode,
-                                onToggleMode = onToggleMode,
-                                onTapSpeakerSettings = onOpenQuickSettings,
+                                modifier = Modifier.weight(0.57f),
                             )
 
-                            // 3 Extruded Mechanical Keys: [IN] [Lock] [Glowing Orange Power]
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            Column(
+                                modifier = Modifier.weight(0.43f),
+                                verticalArrangement = Arrangement.spacedBy(if (compactMode) 9.dp else 12.dp),
                             ) {
-                                MinicompMechanicalKey(
-                                    isOrangePower = false,
-                                    isActiveAccent = false,
-                                    contentDesc = if (isTagActive) "Subject tagged, tap to change" else "Tag subject and lecture",
-                                    testTag = "minicomp_key_in",
-                                    onClick = { onOpenTagPicker?.invoke() },
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    Text(
-                                        text = "IN",
-                                        style = TextStyle(
-                                            fontFamily = JetBrainsMonoFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = if (compactMode) 11.sp else 12.sp,
-                                            letterSpacing = 0.6.sp,
-                                        ),
-                                        color = Color(0xFF3F4652),
-                                        maxLines = 1,
-                                    )
-                                }
+                                MinicompSpeakerPlate(
+                                    mode = tick.mode,
+                                    compactMode = compactMode,
+                                    centeredGrille = false,
+                                    onToggleMode = onToggleMode,
+                                    onTapSpeakerSettings = onOpenQuickSettings,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
 
-                                MinicompMechanicalKey(
-                                    isOrangePower = false,
-                                    isActiveAccent = focusLockArmed,
-                                    contentDesc = if (focusLockArmed) "Focus lock armed, tap to disarm" else "Focus lock disarmed, tap to arm",
-                                    testTag = "minicomp_key_lock",
-                                    onClick = { onToggleFocusLock?.invoke() },
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    Icon(
-                                        imageVector = if (focusLockArmed) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
-                                        contentDescription = null,
-                                        tint = if (focusLockArmed) Color(0xFFEA580C) else Color(0xFF5A6270),
-                                        modifier = Modifier.size(if (compactMode) 16.dp else 18.dp),
-                                    )
-                                }
-
-                                MinicompMechanicalKey(
-                                    isOrangePower = true,
-                                    isActiveAccent = tick.isRunning,
-                                    contentDesc = if (tick.isRunning) "Pause timer" else "Start timer and enter full screen",
-                                    testTag = "radio_watch_play_button",
-                                    onClick = { onPrimaryAction?.invoke() },
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.PowerSettingsNew,
-                                        contentDescription = null,
-                                        tint = Color(0xFFFFFAF5),
-                                        modifier = Modifier.size(if (compactMode) 18.dp else 20.dp),
-                                    )
-                                }
+                                MinicompKeysRow(
+                                    isTagActive = isTagActive,
+                                    focusLockArmed = focusLockArmed,
+                                    isRunning = tick.isRunning,
+                                    isPaused = tick.isPaused,
+                                    compactMode = compactMode,
+                                    keySpacing = 5.dp,
+                                    onOpenTagPicker = onOpenTagPicker,
+                                    onToggleFocusLock = onToggleFocusLock,
+                                    onPrimaryAction = onPrimaryAction,
+                                )
                             }
                         }
                     }
 
-                    // ── LOWER DECK: COMPRESS Dial | MAKE-UP Dial | Debossed MINICOMP U2 Branding ──
+                    // ── LOWER DECK (Shared): COMPRESS Dial | MAKE-UP Dial | Debossed MINICOMP U2 Branding ──
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -460,7 +445,7 @@ fun HardwareRadioU2ClockInstrument(
                             leftMark = "0",
                             rightMark = "44",
                             centerSymbol = "θ",
-                            angleDegrees = compressAngle,
+                            targetAngleDegrees = compressAngleTarget,
                             isGlowingOrange = false,
                             compactMode = compactMode,
                             testTag = "minicomp_dial_compress",
@@ -476,7 +461,7 @@ fun HardwareRadioU2ClockInstrument(
                             leftMark = "-12",
                             rightMark = "88",
                             centerSymbol = "dB",
-                            angleDegrees = makeUpAngle,
+                            targetAngleDegrees = makeUpAngleTarget,
                             isGlowingOrange = true,
                             compactMode = compactMode,
                             testTag = "minicomp_dial_makeup",
@@ -486,88 +471,13 @@ fun HardwareRadioU2ClockInstrument(
                             modifier = Modifier.weight(1f),
                         )
 
-                        // Bottom-Right Debossed Hardware Identity & Live Sync Pinhole LED
-                        Column(
-                            modifier = Modifier
-                                .weight(1.06f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .minimumInteractiveComponentSize()
-                                .clickable(
-                                    enabled = onOpenQuickSettings != null,
-                                    role = Role.Button,
-                                    onClick = { onOpenQuickSettings?.invoke() },
-                                )
-                                .padding(horizontal = 4.dp, vertical = 4.dp)
-                                .testTag("radio_watch_settings_button"),
-                            horizontalAlignment = Alignment.End,
-                            verticalArrangement = Arrangement.spacedBy(2.5.dp),
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(5.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (tick.isRunning) {
-                                                Color(0xFFFF6B00).copy(alpha = tubeGlowAlpha)
-                                            } else {
-                                                Color(0xFFF59E0B)
-                                            },
-                                        ),
-                                )
-                                Text(
-                                    text = "MINICOMP U2",
-                                    style = TextStyle(
-                                        fontFamily = JetBrainsMonoFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = if (compactMode) 8.5.sp else 9.5.sp,
-                                        letterSpacing = 0.85.sp,
-                                    ),
-                                    color = Color(0xFF6B7280),
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                            }
-                            Text(
-                                text = "HARDWARE REV. 2.4",
-                                style = TextStyle(
-                                    fontFamily = JetBrainsMonoFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 6.5.sp,
-                                    letterSpacing = 0.55.sp,
-                                ),
-                                color = Color(0xFF9CA3AF),
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(4.5.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (tick.isRunning) Color(0xFF22C55E) else Color(0xFFF59E0B).copy(alpha = 0.85f),
-                                        ),
-                                )
-                                Text(
-                                    text = if (tick.isRunning) "LIVE FOCUS" else "TAP TO TUNE",
-                                    style = TextStyle(
-                                        fontFamily = JetBrainsMonoFamily,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 6.2.sp,
-                                        letterSpacing = 0.5.sp,
-                                    ),
-                                    color = Color(0xFF8C95A3),
-                                    maxLines = 1,
-                                )
-                            }
-                        }
+                        MinicompBrandFooter(
+                            isRunning = tick.isRunning,
+                            isPaused = tick.isPaused,
+                            compactMode = compactMode,
+                            onOpenQuickSettings = onOpenQuickSettings,
+                            modifier = Modifier.weight(1.06f),
+                        )
                     }
                 }
             }
@@ -576,12 +486,218 @@ fun HardwareRadioU2ClockInstrument(
 }
 
 @Composable
+private fun MinicompKeysRow(
+    isTagActive: Boolean,
+    focusLockArmed: Boolean,
+    isRunning: Boolean,
+    isPaused: Boolean,
+    compactMode: Boolean,
+    keySpacing: androidx.compose.ui.unit.Dp,
+    onOpenTagPicker: (() -> Unit)?,
+    onToggleFocusLock: (() -> Unit)?,
+    onPrimaryAction: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(keySpacing),
+    ) {
+        MinicompMechanicalKey(
+            isOrangePower = false,
+            isActiveAccent = false,
+            isRunning = false,
+            isPaused = false,
+            contentDesc = if (isTagActive) "Subject tagged, tap to change" else "Tag subject and lecture",
+            testTag = "minicomp_key_in",
+            onClick = { onOpenTagPicker?.invoke() },
+            modifier = Modifier.weight(1f),
+        ) {
+            Text(
+                text = "IN",
+                style = TextStyle(
+                    fontFamily = JetBrainsMonoFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = if (compactMode) 11.sp else 12.sp,
+                    letterSpacing = 0.6.sp,
+                ),
+                color = Color(0xFF3F4652),
+                maxLines = 1,
+            )
+        }
+
+        MinicompMechanicalKey(
+            isOrangePower = false,
+            isActiveAccent = focusLockArmed,
+            isRunning = false,
+            isPaused = false,
+            contentDesc = if (focusLockArmed) "Focus lock armed, tap to disarm" else "Focus lock disarmed, tap to arm",
+            testTag = "minicomp_key_lock",
+            onClick = { onToggleFocusLock?.invoke() },
+            modifier = Modifier.weight(1f),
+        ) {
+            Icon(
+                imageVector = if (focusLockArmed) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
+                contentDescription = null,
+                tint = if (focusLockArmed) Color(0xFFEA580C) else Color(0xFF5A6270),
+                modifier = Modifier.size(if (compactMode) 16.dp else 18.dp),
+            )
+        }
+
+        MinicompMechanicalKey(
+            isOrangePower = true,
+            isActiveAccent = isRunning,
+            isRunning = isRunning,
+            isPaused = isPaused,
+            contentDesc = if (isRunning) "Pause timer" else "Start timer and enter full screen",
+            testTag = "radio_watch_play_button",
+            onClick = { onPrimaryAction?.invoke() },
+            modifier = Modifier.weight(1f),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.PowerSettingsNew,
+                contentDescription = null,
+                tint = if (isRunning || isPaused) Color(0xFFFFFAF5) else Color(0xFFE7E0D8),
+                modifier = Modifier.size(if (compactMode) 18.dp else 20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MinicompBrandFooter(
+    isRunning: Boolean,
+    isPaused: Boolean,
+    compactMode: Boolean,
+    onOpenQuickSettings: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .minimumInteractiveComponentSize()
+            .clickable(
+                enabled = onOpenQuickSettings != null,
+                role = Role.Button,
+                onClick = { onOpenQuickSettings?.invoke() },
+            )
+            .padding(horizontal = 4.dp, vertical = 4.dp)
+            .testTag("radio_watch_settings_button"),
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(2.5.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            MinicompStatusLedLeaf(
+                isRunning = isRunning,
+                isPaused = isPaused,
+                size = 5.dp,
+            )
+            Text(
+                text = "MINICOMP U2",
+                style = TextStyle(
+                    fontFamily = JetBrainsMonoFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = if (compactMode) 8.5.sp else 9.5.sp,
+                    letterSpacing = 0.85.sp,
+                ),
+                color = Color(0xFF6B7280),
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+        Text(
+            text = "HARDWARE REV. 2.4",
+            style = TextStyle(
+                fontFamily = JetBrainsMonoFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 6.5.sp,
+                letterSpacing = 0.55.sp,
+            ),
+            color = Color(0xFF9CA3AF),
+            maxLines = 1,
+            softWrap = false,
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(4.5.dp)
+                    .clip(CircleShape)
+                    .background(
+                        when {
+                            isRunning -> Color(0xFF22C55E)
+                            isPaused -> Color(0xFFF59E0B)
+                            else -> Color(0xFFF59E0B).copy(alpha = 0.78f)
+                        },
+                    ),
+            )
+            Text(
+                text = when {
+                    isRunning -> "LIVE FOCUS"
+                    isPaused -> "PAUSED"
+                    else -> "TAP TO TUNE"
+                },
+                style = TextStyle(
+                    fontFamily = JetBrainsMonoFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 6.2.sp,
+                    letterSpacing = 0.5.sp,
+                ),
+                color = Color(0xFF8C95A3),
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/**
+ * Isolated leaf composable for the hardware status LED so only this tiny indicator
+ * redraws during its slow breathing pulse while the timer is running.
+ */
+@Composable
+private fun MinicompStatusLedLeaf(
+    isRunning: Boolean,
+    isPaused: Boolean,
+    size: androidx.compose.ui.unit.Dp,
+) {
+    val ledAlpha = if (isRunning) {
+        val pulseTransition = rememberInfiniteTransition(label = "minicompLedPulse")
+        val animatedAlpha by pulseTransition.animateFloat(
+            initialValue = 0.42f,
+            targetValue = 1.0f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1750, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "ledBreathAlpha",
+        )
+        animatedAlpha
+    } else if (isPaused) {
+        0.72f
+    } else {
+        0.55f
+    }
+
+    val ledColor = if (isRunning || isPaused) Color(0xFFFF6B00) else Color(0xFFD97706)
+    Box(
+        modifier = Modifier
+            .size(size)
+            .graphicsLayer { alpha = ledAlpha }
+            .clip(CircleShape)
+            .background(ledColor),
+    )
+}
+
+@Composable
 private fun MinicompCrtVuScreen(
     tick: LiveClockTick,
     formattedTime: String,
     tagLabel: String,
-    needleAngle: Float,
-    tubeGlowAlpha: Float,
+    targetNeedleAngle: Float,
     compactMode: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -595,9 +711,9 @@ private fun MinicompCrtVuScreen(
             .height(if (compactMode) 198.dp else 232.dp)
             .clip(screenShape)
             .background(Color(0xFF0E0704))
-            .border(1.8.dp, Color(0xFF141110), screenShape),
+            .border(1.8.dp, Color(0xFF1A1614), screenShape),
     ) {
-        // Static CRT faint warm inner edge + glass sheen + Step 1 apex-anchored VU arc & inward ticks (cached)
+        // Static CRT dark recessed inner-edge gradients, faint warm lower edge, sheen & Step 1 VU arc/ticks (cached)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -609,23 +725,39 @@ private fun MinicompCrtVuScreen(
                         colors = listOf(
                             Color.Transparent,
                             Color.Transparent,
-                            Color(0xFF4A1B08).copy(alpha = 0.34f),
+                            Color(0xFF4A1B08).copy(alpha = 0.30f),
                         ),
                         center = Offset(w * 0.5f, h * 0.46f),
-                        radius = kotlin.math.max(w, h) * 0.72f,
+                        radius = max(w, h) * 0.72f,
                     )
                     val bottomRimBrush = Brush.verticalGradient(
                         colors = listOf(
                             Color.Transparent,
-                            Color(0xFF6A240A).copy(alpha = 0.22f),
+                            Color(0xFF6A240A).copy(alpha = 0.20f),
                         ),
                         startY = h * 0.78f,
                         endY = h,
                     )
-                    val trenchBrush = Brush.verticalGradient(
-                        colors = listOf(Color(0xAA000000), Color.Transparent),
+                    // Simple inner-edge dark recess gradients (lightweight on low-end phones, no offscreen pass)
+                    val topRecessBrush = Brush.verticalGradient(
+                        colors = listOf(Color(0xD4000000), Color.Transparent),
                         startY = 0f,
-                        endY = h * 0.22f,
+                        endY = h * 0.18f,
+                    )
+                    val bottomRecessBrush = Brush.verticalGradient(
+                        colors = listOf(Color.Transparent, Color(0xA6000000)),
+                        startY = h * 0.86f,
+                        endY = h,
+                    )
+                    val leftRecessBrush = Brush.horizontalGradient(
+                        colors = listOf(Color(0x96000000), Color.Transparent),
+                        startX = 0f,
+                        endX = w * 0.08f,
+                    )
+                    val rightRecessBrush = Brush.horizontalGradient(
+                        colors = listOf(Color.Transparent, Color(0x96000000)),
+                        startX = w * 0.92f,
+                        endX = w,
                     )
                     val sheenBrush = Brush.linearGradient(
                         colors = listOf(
@@ -670,8 +802,11 @@ private fun MinicompCrtVuScreen(
                         drawRect(brush = warmEdgeBrush)
                         drawRect(brush = bottomRimBrush)
 
-                        // Subtle top-inner shadow trench
-                        drawRect(brush = trenchBrush)
+                        // Simple dark inner-edge gradients for CRT recess depth
+                        drawRect(brush = topRecessBrush)
+                        drawRect(brush = bottomRecessBrush)
+                        drawRect(brush = leftRecessBrush)
+                        drawRect(brush = rightRecessBrush)
 
                         // Subtle diagonal optical glass reflection
                         drawRect(brush = sheenBrush)
@@ -721,44 +856,12 @@ private fun MinicompCrtVuScreen(
                 },
         )
 
-        // Live animated CRT layer: Step 1 thin bounded VU needle (strong center glow removed in Step 2)
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-
-            // Shorter, thinner VU needle anchored on the upper arc and stopping cleanly above TUBE
-            val apexY = h * 0.255f
-            val arcR = min(h * 0.56f, w * 0.58f)
-            val pivotX = w * 0.50f
-            val pivotY = apexY + arcR
-            val clampedNeedleAngle = needleAngle.coerceIn(-38f, 38f)
-            val needleInnerR = arcR * 0.78f
-            val needleOuterR = arcR * 1.07f
-
-            rotate(degrees = clampedNeedleAngle, pivot = Offset(pivotX, pivotY)) {
-                drawLine(
-                    color = Color(0xFFFF4500).copy(alpha = 0.24f * tubeGlowAlpha),
-                    start = Offset(pivotX, pivotY - needleInnerR),
-                    end = Offset(pivotX, pivotY - needleOuterR),
-                    strokeWidth = 3.dp.toPx(),
-                    cap = StrokeCap.Round,
-                )
-                drawLine(
-                    color = Color(0xFFFF4D1A),
-                    start = Offset(pivotX, pivotY - needleInnerR),
-                    end = Offset(pivotX, pivotY - needleOuterR),
-                    strokeWidth = 1.5.dp.toPx(),
-                    cap = StrokeCap.Round,
-                )
-                drawLine(
-                    color = Color(0xFFFFC794),
-                    start = Offset(pivotX, pivotY - (needleInnerR + 2.dp.toPx())),
-                    end = Offset(pivotX, pivotY - needleOuterR),
-                    strokeWidth = 0.6.dp.toPx(),
-                    cap = StrokeCap.Round,
-                )
-            }
-        }
+        // Isolated animated leaf for the thin glowing orange VU needle
+        MinicompCrtNeedleLeaf(
+            targetNeedleAngle = targetNeedleAngle,
+            isRunning = tick.isRunning,
+            modifier = Modifier.fillMaxSize(),
+        )
 
         // Foreground CRT Silkscreen & Phosphor Ivory Digital Counter
         Column(
@@ -932,177 +1035,271 @@ private fun MinicompCrtVuScreen(
     }
 }
 
+/**
+ * Isolated leaf composable for the CRT VU needle so smooth spring motion and soft glow
+ * never trigger recomposition or redraws on the cached CRT glass and scale arc.
+ */
+@Composable
+private fun MinicompCrtNeedleLeaf(
+    targetNeedleAngle: Float,
+    isRunning: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val animatedAngle by animateFloatAsState(
+        targetValue = targetNeedleAngle,
+        animationSpec = spring(dampingRatio = 0.74f, stiffness = 180f),
+        label = "minicompVuNeedleLeaf",
+    )
+    val glowAlpha = if (isRunning) {
+        val pulseTransition = rememberInfiniteTransition(label = "needleGlowPulse")
+        val breath by pulseTransition.animateFloat(
+            initialValue = 0.78f,
+            targetValue = 1.0f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1600, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "needleGlowBreath",
+        )
+        breath
+    } else {
+        0.72f
+    }
+
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val apexY = h * 0.255f
+        val arcR = min(h * 0.56f, w * 0.58f)
+        val pivotX = w * 0.50f
+        val pivotY = apexY + arcR
+        val clampedAngle = animatedAngle.coerceIn(-38f, 38f)
+        val needleInnerR = arcR * 0.78f
+        val needleOuterR = arcR * 1.07f
+
+        rotate(degrees = clampedAngle, pivot = Offset(pivotX, pivotY)) {
+            drawLine(
+                color = Color(0xFFFF5A1F).copy(alpha = 0.28f * glowAlpha),
+                start = Offset(pivotX, pivotY - needleInnerR),
+                end = Offset(pivotX, pivotY - needleOuterR),
+                strokeWidth = 3.2.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+            drawLine(
+                color = Color(0xFFFF4D1A),
+                start = Offset(pivotX, pivotY - needleInnerR),
+                end = Offset(pivotX, pivotY - needleOuterR),
+                strokeWidth = 1.4.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+            drawLine(
+                color = Color(0xFFFFC794),
+                start = Offset(pivotX, pivotY - (needleInnerR + 2.dp.toPx())),
+                end = Offset(pivotX, pivotY - needleOuterR),
+                strokeWidth = 0.55.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+        }
+    }
+}
+
 @Composable
 private fun MinicompSpeakerPlate(
     mode: StudyTimerMode,
     compactMode: Boolean,
+    centeredGrille: Boolean,
     onToggleMode: (() -> Unit)?,
     onTapSpeakerSettings: (() -> Unit)?,
+    modifier: Modifier = Modifier,
 ) {
     val plateShape = RoundedCornerShape(16.dp)
-    val grilleSize = if (compactMode) 76.dp else 92.dp
+    val grilleSize = when {
+        centeredGrille && compactMode -> 86.dp
+        centeredGrille -> 98.dp
+        compactMode -> 76.dp
+        else -> 92.dp
+    }
 
-    Surface(
-        shape = plateShape,
-        color = Color(0xFFE4E8EE),
-        border = BorderStroke(1.dp, Color(0xB8FFFFFF)),
-        modifier = Modifier
-            .fillMaxWidth()
-            .shadow(
-                elevation = 6.dp,
+    Box(
+        modifier = modifier
+            .cssDropShadow(
                 shape = plateShape,
-                ambientColor = Color(0x33000000),
-                spotColor = Color(0x45000000),
-            ),
+                bloomColor = Color.Transparent,
+                contactColor = Color(0x3D000000),
+                contactBlur = 7.dp,
+                contactOffsetY = 3.dp,
+                contactSpread = (-1).dp,
+            )
+            .clip(plateShape)
+            .drawWithCache {
+                val plateBrush = Brush.linearGradient(
+                    listOf(Color(0xFFECEFF4), Color(0xFFD9DFE8)),
+                )
+                val borderStroke = Stroke(width = 1.dp.toPx())
+                onDrawBehind {
+                    drawRect(brush = plateBrush)
+                    drawRect(color = Color(0xB8FFFFFF), style = borderStroke)
+                }
+            }
+            .padding(horizontal = 10.dp, vertical = if (centeredGrille) 10.dp else 8.dp),
     ) {
+        // Top-right dark metallic • MIX button (toggles Pomodoro <-> Stopwatch)
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFFECEFF3), Color(0xFFD6DCE4)),
-                    ),
+                .align(Alignment.TopEnd)
+                .size(30.dp)
+                .clip(CircleShape)
+                .clickable(
+                    enabled = onToggleMode != null,
+                    role = Role.Button,
+                    onClick = { onToggleMode?.invoke() },
                 )
-                .padding(horizontal = 8.dp, vertical = 8.dp),
+                .semantics {
+                    contentDescription = "Mix mode button, switch between Pomodoro and Stopwatch"
+                }
+                .testTag("minicomp_mix_mode_button"),
+            contentAlignment = Alignment.Center,
         ) {
-            // Top-right dark metallic • MIX button (toggles Pomodoro <-> Stopwatch)
             Box(
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .size(30.dp)
+                    .size(20.dp)
                     .clip(CircleShape)
-                    .clickable(
-                        enabled = onToggleMode != null,
-                        role = Role.Button,
-                        onClick = { onToggleMode?.invoke() },
+                    .background(
+                        Brush.radialGradient(
+                            listOf(Color(0xFF4B5563), Color(0xFF1F2937)),
+                        ),
                     )
-                    .semantics {
-                        contentDescription = "Mix mode button, switch between Pomodoro and Stopwatch"
-                    }
-                    .testTag("minicomp_mix_mode_button"),
+                    .border(
+                        width = 1.2.dp,
+                        color = if (mode == StudyTimerMode.STOPWATCH) Color(0xFFFF6A1A) else Color(0xFF6B7280),
+                        shape = CircleShape,
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(20.dp)
+                        .size(4.5.dp)
                         .clip(CircleShape)
                         .background(
-                            Brush.radialGradient(
-                                listOf(Color(0xFF4B5563), Color(0xFF1F2937)),
-                            ),
-                        )
-                        .border(
-                            width = 1.2.dp,
-                            color = if (mode == StudyTimerMode.STOPWATCH) Color(0xFFFF6A1A) else Color(0xFF6B7280),
-                            shape = CircleShape,
+                            if (mode == StudyTimerMode.STOPWATCH) Color(0xFFFF9B4E) else Color(0xFFD1D5DB),
                         ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(4.5.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (mode == StudyTimerMode.STOPWATCH) Color(0xFFFF9B4E) else Color(0xFFD1D5DB),
-                            ),
-                    )
-                }
+                )
             }
+        }
 
-            Column(
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = if (centeredGrille) 4.dp else 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            // Mid-charcoal speaker disc (#3B4049) with very dark holes (#0A0C0F), outer dot ring,
+            // and 1px lower-edge (#6B7280) highlights cached once in drawWithCache.
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                // Acoustic Perforated Dot-Matrix Speaker Grille (tap for Quick Clock Settings)
-                Box(
-                    modifier = Modifier
-                        .size(grilleSize)
-                        .clip(CircleShape)
-                        .clickable(
-                            enabled = onTapSpeakerSettings != null,
-                            role = Role.Button,
-                            onClick = { onTapSpeakerSettings?.invoke() },
-                        )
-                        .semantics { contentDescription = "Acoustic speaker grille, tap to open clock settings" }
-                        .testTag("minicomp_speaker_grille")
-                        .drawWithCache {
-                            val cx = size.width / 2f
-                            val cy = size.height / 2f
-                            val r = size.minDimension * 0.485f
+                    .size(grilleSize)
+                    .clip(CircleShape)
+                    .clickable(
+                        enabled = onTapSpeakerSettings != null,
+                        role = Role.Button,
+                        onClick = { onTapSpeakerSettings?.invoke() },
+                    )
+                    .semantics { contentDescription = "Acoustic speaker grille, tap to open clock settings" }
+                    .testTag("minicomp_speaker_grille")
+                    .drawWithCache {
+                        val cx = size.width / 2f
+                        val cy = size.height / 2f
+                        val r = size.minDimension * 0.485f
 
-                            val discBrush = Brush.radialGradient(
-                                colors = listOf(
-                                    Color(0xFFF0F2F6),
-                                    Color(0xFFDDE2EA),
-                                    Color(0xFFC2CAD6),
-                                ),
-                                center = Offset(cx - r * 0.15f, cy - r * 0.15f),
-                                radius = r * 1.25f,
+                        val discBrush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFF414751),
+                                Color(0xFF3B4049),
+                                Color(0xFF2F343C),
+                            ),
+                            center = Offset(cx - r * 0.14f, cy - r * 0.14f),
+                            radius = r * 1.2f,
+                        )
+                        val innerRimStroke = Stroke(width = 1.1.dp.toPx())
+
+                        // Perimeter dark dot ring around the edge
+                        val ringCount = if (compactMode) 28 else 32
+                        val ringRadius = r * 0.875f
+                        val ringDotR = (if (compactMode) 1.25.dp else 1.4.dp).toPx()
+                        val edgeRingHoles = List(ringCount) { idx ->
+                            val angle = idx * (2.0 * PI / ringCount)
+                            Triple(
+                                cx + (cos(angle) * ringRadius).toFloat(),
+                                cy + (sin(angle) * ringRadius).toFloat(),
+                                ringDotR,
                             )
-                            val rimStroke = Stroke(width = 1.dp.toPx())
-                            val pitch = (if (compactMode) 4.4.dp else 5.0.dp).toPx()
-                            val rowStep = pitch * 0.866f
-                            val maxDist = r * 0.90f
-                            val baseDotR = (if (compactMode) 1.32.dp else 1.48.dp).toPx()
-                            val edgeDotR = (if (compactMode) 0.92.dp else 1.04.dp).toPx()
-                            val holes = buildList {
-                                val maxRows = (maxDist / rowStep).toInt() + 1
-                                val maxCols = (maxDist / pitch).toInt() + 1
-                                for (row in -maxRows..maxRows) {
-                                    val y = row * rowStep
-                                    val xOffset = if (row % 2 != 0) pitch * 0.5f else 0f
-                                    for (col in -maxCols..maxCols) {
-                                        val x = col * pitch + xOffset
-                                        val dist = sqrt(x * x + y * y)
-                                        if (dist <= maxDist) {
-                                            val dotR = if (dist > r * 0.74f) edgeDotR else baseDotR
-                                            add(Triple(cx + x, cy + y, dotR))
-                                        }
+                        }
+
+                        // Even dense hexagonal perforation matrix inside the perimeter ring
+                        val pitch = (if (compactMode) 4.8.dp else 5.3.dp).toPx()
+                        val rowStep = pitch * 0.866f
+                        val maxInnerDist = r * 0.74f
+                        val innerDotR = (if (compactMode) 1.38.dp else 1.54.dp).toPx()
+                        val innerHoles = buildList {
+                            val maxRows = (maxInnerDist / rowStep).toInt() + 1
+                            val maxCols = (maxInnerDist / pitch).toInt() + 1
+                            for (row in -maxRows..maxRows) {
+                                val y = row * rowStep
+                                val xOffset = if (row % 2 != 0) pitch * 0.5f else 0f
+                                for (col in -maxCols..maxCols) {
+                                    val x = col * pitch + xOffset
+                                    if (sqrt(x * x + y * y) <= maxInnerDist) {
+                                        add(Triple(cx + x, cy + y, innerDotR))
                                     }
                                 }
                             }
+                        }
 
-                            onDrawBehind {
-                                // Recessed light-silver metallic grille disc
+                        val allHoles = innerHoles + edgeRingHoles
+
+                        onDrawBehind {
+                            // Mid-charcoal acoustic disc (#3B4049)
+                            drawCircle(
+                                brush = discBrush,
+                                radius = r,
+                                center = Offset(cx, cy),
+                            )
+                            // Subtle dark recessed rim inside perimeter
+                            drawCircle(
+                                color = Color(0x55000000),
+                                radius = r - 0.6.dp.toPx(),
+                                center = Offset(cx, cy),
+                                style = innerRimStroke,
+                            )
+                            // Each dot has a 1px lower-edge highlight (#6B7280) + deep #0A0C0F hole
+                            allHoles.forEach { (hx, hy, hr) ->
                                 drawCircle(
-                                    brush = discBrush,
-                                    radius = r,
-                                    center = Offset(cx, cy),
+                                    color = Color(0xFF6B7280),
+                                    radius = hr,
+                                    center = Offset(hx, hy + 1f),
                                 )
-                                // Crisp recessed perimeter ring
                                 drawCircle(
-                                    color = Color(0x33000000),
-                                    radius = r - 0.5.dp.toPx(),
-                                    center = Offset(cx, cy),
-                                    style = rimStroke,
+                                    color = Color(0xFF0A0C0F),
+                                    radius = hr,
+                                    center = Offset(hx, hy),
                                 )
-                                // Dense machined black hexagonal perforation matrix
-                                holes.forEach { (hx, hy, hr) ->
-                                    drawCircle(
-                                        color = Color(0xFF14181F),
-                                        radius = hr,
-                                        center = Offset(hx, hy),
-                                    )
-                                }
                             }
-                        },
-                )
+                        }
+                    },
+            )
 
-                Text(
-                    text = if (mode == StudyTimerMode.STOPWATCH) "MIX · SW" else "MIX · PM",
-                    style = TextStyle(
-                        fontFamily = JetBrainsMonoFamily,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 8.sp,
-                        letterSpacing = 1.1.sp,
-                    ),
-                    color = Color(0xFF4B525E),
-                    maxLines = 1,
-                )
-            }
+            Text(
+                text = if (mode == StudyTimerMode.STOPWATCH) "MIX · SW" else "MIX · PM",
+                style = TextStyle(
+                    fontFamily = JetBrainsMonoFamily,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 8.sp,
+                    letterSpacing = 1.1.sp,
+                ),
+                color = Color(0xFF4B525E),
+                maxLines = 1,
+            )
         }
     }
 }
@@ -1111,6 +1308,8 @@ private fun MinicompSpeakerPlate(
 private fun MinicompMechanicalKey(
     isOrangePower: Boolean,
     isActiveAccent: Boolean,
+    isRunning: Boolean,
+    isPaused: Boolean,
     contentDesc: String,
     testTag: String,
     onClick: () -> Unit,
@@ -1125,8 +1324,40 @@ private fun MinicompMechanicalKey(
         label = "keyPressOffset",
     )
 
+    // Leaf-isolated power glow: 0f idle (muted amber-grey), 1.3f start flare -> 1.0f running, 0.45f paused
+    val powerGlow = remember {
+        Animatable(
+            when {
+                !isOrangePower -> 0f
+                isRunning -> 1.0f
+                isPaused -> 0.45f
+                else -> 0f
+            },
+        )
+    }
+    LaunchedEffect(isOrangePower, isRunning, isPaused) {
+        if (!isOrangePower) return@LaunchedEffect
+        when {
+            isRunning -> {
+                powerGlow.snapTo(1.28f)
+                powerGlow.animateTo(1.0f, tween(650, easing = FastOutSlowInEasing))
+            }
+            isPaused -> {
+                powerGlow.animateTo(0.45f, tween(280, easing = FastOutSlowInEasing))
+            }
+            else -> {
+                powerGlow.animateTo(0.0f, tween(260, easing = FastOutSlowInEasing))
+            }
+        }
+    }
+
     val keyShape = RoundedCornerShape(12.dp)
-    val underRimColor = if (isOrangePower) Color(0xFF962D00) else Color(0xFFA8B1BE)
+    val underRimBrush = when {
+        !isOrangePower -> Brush.verticalGradient(listOf(Color(0xFFA8B1BE), Color(0xFF838D9B)))
+        isRunning -> Brush.verticalGradient(listOf(Color(0xFFB53B04), Color(0xFF7D2400)))
+        isPaused -> Brush.verticalGradient(listOf(Color(0xFF9C4B24), Color(0xFF733519)))
+        else -> Brush.verticalGradient(listOf(Color(0xFF5D5650), Color(0xFF423D38)))
+    }
 
     // Outer tactile container ensuring >=48dp touch height and grounded mechanical rim
     Box(
@@ -1142,23 +1373,43 @@ private fun MinicompMechanicalKey(
             .testTag(testTag),
         contentAlignment = Alignment.TopCenter,
     ) {
-        // Cast bottom rim base
+        // Static cached soft cast shadow behind keycap
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp)
                 .offset(y = 4.dp)
-                .shadow(
-                    elevation = if (isOrangePower) 10.dp else 4.dp,
+                .cssDropShadow(
                     shape = keyShape,
-                    ambientColor = if (isOrangePower) Color(0xAAFF6200) else Color(0x33000000),
-                    spotColor = if (isOrangePower) Color(0xCCFF6200) else Color(0x3D000000),
+                    bloomColor = Color.Transparent,
+                    contactColor = Color(0x47000000),
+                    contactBlur = 7.dp,
+                    contactOffsetY = 3.dp,
+                    contactSpread = (-1).dp,
                 )
                 .clip(keyShape)
-                .background(underRimColor),
+                .background(underRimBrush),
         )
 
-        // Depressible extruded keycap top face (clean white for IN & LOCK; glowing orange for Power)
+        // Leaf-isolated GPU-alpha orange bloom layer for the Power key (cached shadow paint, zero per-frame BlurMaskFilter alloc)
+        if (isOrangePower) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .offset(y = 3.dp)
+                    .graphicsLayer { alpha = (powerGlow.value * 0.85f).coerceIn(0f, 1f) }
+                    .cssDropShadow(
+                        shape = keyShape,
+                        bloomColor = Color(0xCCFF6200),
+                        bloomBlur = 14.dp,
+                        bloomOffsetY = 2.dp,
+                        contactColor = Color.Transparent,
+                    ),
+            )
+        }
+
+        // Depressible extruded keycap top face
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1166,23 +1417,41 @@ private fun MinicompMechanicalKey(
                 .offset(y = pressOffset)
                 .clip(keyShape)
                 .background(
-                    if (isOrangePower) {
-                        Brush.radialGradient(
+                    when {
+                        !isOrangePower -> Brush.verticalGradient(
+                            listOf(Color(0xFFFFFFFF), Color(0xFFEDF0F5)),
+                        )
+                        isRunning -> Brush.radialGradient(
                             colors = listOf(
                                 Color(0xFFFFB273),
                                 Color(0xFFFF6200),
                                 Color(0xFFCC4200),
                             ),
                         )
-                    } else {
-                        Brush.verticalGradient(
-                            listOf(Color(0xFFFFFFFF), Color(0xFFEDF0F5)),
+                        isPaused -> Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFFE89864),
+                                Color(0xFFD4642A),
+                                Color(0xFF9F4319),
+                            ),
+                        )
+                        else -> Brush.verticalGradient(
+                            // Muted amber-grey when stopped (idle)
+                            colors = listOf(
+                                Color(0xFF81776E),
+                                Color(0xFF665E57),
+                            ),
                         )
                     },
                 )
                 .border(
                     width = 1.dp,
-                    color = if (isOrangePower) Color(0x88FFFFFF) else Color(0xE0FFFFFF),
+                    color = when {
+                        !isOrangePower -> Color(0xE0FFFFFF)
+                        isRunning -> Color(0x70FFFFFF)
+                        isPaused -> Color(0x4DFFFFFF)
+                        else -> Color(0x40FFFFFF)
+                    },
                     shape = keyShape,
                 ),
             contentAlignment = Alignment.Center,
@@ -1211,7 +1480,7 @@ private fun MinicompRotaryPotentiometer(
     leftMark: String,
     rightMark: String,
     centerSymbol: String,
-    angleDegrees: Float,
+    targetAngleDegrees: Float,
     isGlowingOrange: Boolean,
     compactMode: Boolean,
     testTag: String,
@@ -1223,6 +1492,13 @@ private fun MinicompRotaryPotentiometer(
     val frameSize = if (compactMode) 68.dp else 78.dp
     val knobSize = if (compactMode) 44.dp else 52.dp
     var dragAccum by remember { mutableFloatStateOf(0f) }
+
+    // Leaf-isolated spring rotation so twisting a dial only updates this composable
+    val angleDegrees by animateFloatAsState(
+        targetValue = targetAngleDegrees,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 340f),
+        label = "minicompDialAngle",
+    )
 
     Column(
         modifier = modifier,
@@ -1256,7 +1532,6 @@ private fun MinicompRotaryPotentiometer(
                     val ringR = (knobSize.toPx() * 0.5f) + 6.dp.toPx()
                     val majorDotR = 1.6.dp.toPx()
                     val minorDotR = 1.05.dp.toPx()
-                    // Perimeter dot ring skipping top/bottom-side numeric label zones
                     val dotAngles = floatArrayOf(
                         -116f, -96f, -76f, -56f, -38f,
                         38f, 56f, 76f, 96f, 116f,
@@ -1268,8 +1543,24 @@ private fun MinicompRotaryPotentiometer(
                         val isShoulderDot = offsetDeg == -38f || offsetDeg == 38f
                         Triple(x, y, if (isShoulderDot) majorDotR else minorDotR)
                     }
+                    // Subtle shadowed socket well behind the knob
+                    val wellRadius = (knobSize.toPx() * 0.5f) + 1.8.dp.toPx()
+                    val wellShadowBrush = Brush.radialGradient(
+                        colors = listOf(
+                            Color(0x52000000),
+                            Color(0x2E000000),
+                            Color.Transparent,
+                        ),
+                        center = Offset(cx, cy + 1.dp.toPx()),
+                        radius = wellRadius * 1.15f,
+                    )
 
                     onDrawBehind {
+                        drawCircle(
+                            brush = wellShadowBrush,
+                            radius = wellRadius * 1.15f,
+                            center = Offset(cx, cy + 1.dp.toPx()),
+                        )
                         dots.forEach { (dx, dy, dr) ->
                             drawCircle(
                                 color = if (dr == majorDotR) Color(0xFF5A6270) else Color(0xFF9CA3AF),
@@ -1317,17 +1608,17 @@ private fun MinicompRotaryPotentiometer(
                     .padding(bottom = 8.dp),
             )
 
-            // Floating Outline-Free Rotating Concave Metallic / Neon-Orange Knob
+            // Dark-Rimmed Shadowed Well + Rotating Concave Metallic / Glowing-Orange Knob
             Box(
                 modifier = Modifier
                     .size(knobSize)
                     .cssDropShadow(
                         shape = CircleShape,
-                        bloomColor = if (isGlowingOrange) Color(0x55FF5500) else Color.Transparent,
-                        bloomBlur = 11.dp,
+                        bloomColor = if (isGlowingOrange) Color(0x6BFA580A) else Color.Transparent,
+                        bloomBlur = 12.dp,
                         bloomOffsetY = 3.dp,
-                        contactColor = Color(0x47000000),
-                        contactBlur = 9.dp,
+                        contactColor = Color(0x52000000),
+                        contactBlur = 8.dp,
                         contactOffsetY = 4.dp,
                         contactSpread = (-1).dp,
                     )
@@ -1339,39 +1630,52 @@ private fun MinicompRotaryPotentiometer(
                     val cx = size.width / 2f
                     val cy = size.height / 2f
                     val outerR = size.minDimension * 0.50f
-                    val dishR = size.minDimension * 0.34f
+                    val bodyR = outerR * 0.94f
+                    val dishR = size.minDimension * 0.33f
 
-                    // Outer chamfered rotary body (no dark outline)
+                    // Subtle dark socket rim & well edge
                     drawCircle(
-                        brush = if (isGlowingOrange) {
-                            Brush.radialGradient(
-                                colors = listOf(Color(0xFFFF8A42), Color(0xFFFF5500), Color(0xFFC23600)),
-                                center = Offset(cx - outerR * 0.25f, cy - outerR * 0.25f),
-                                radius = outerR * 1.45f,
-                            )
-                        } else {
-                            Brush.radialGradient(
-                                colors = listOf(Color(0xFFFFFFFF), Color(0xFFE5E9F0), Color(0xFFC4CCD6)),
-                                center = Offset(cx - outerR * 0.25f, cy - outerR * 0.25f),
-                                radius = outerR * 1.45f,
-                            )
-                        },
+                        color = if (isGlowingOrange) Color(0xFF56200A) else Color(0xFF353B45),
                         radius = outerR,
                         center = Offset(cx, cy),
                     )
 
-                    // Concave dished thumb well
+                    // Outer chamfered rotary body
+                    drawCircle(
+                        brush = if (isGlowingOrange) {
+                            Brush.radialGradient(
+                                colors = listOf(Color(0xFFFF8A42), Color(0xFFFF5500), Color(0xFFC23600)),
+                                center = Offset(cx - bodyR * 0.25f, cy - bodyR * 0.25f),
+                                radius = bodyR * 1.45f,
+                            )
+                        } else {
+                            Brush.radialGradient(
+                                colors = listOf(Color(0xFFFFFFFF), Color(0xFFE5E9F0), Color(0xFFC4CCD6)),
+                                center = Offset(cx - bodyR * 0.25f, cy - bodyR * 0.25f),
+                                radius = bodyR * 1.45f,
+                            )
+                        },
+                        radius = bodyR,
+                        center = Offset(cx, cy),
+                    )
+
+                    // Shadowed concave dished thumb well
+                    drawCircle(
+                        color = if (isGlowingOrange) Color(0x3D4A1500) else Color(0x2B1F2937),
+                        radius = dishR + 0.8.dp.toPx(),
+                        center = Offset(cx, cy),
+                    )
                     drawCircle(
                         brush = if (isGlowingOrange) {
                             Brush.radialGradient(
                                 colors = listOf(Color(0xFFEA5207), Color(0xFFB53600)),
-                                center = Offset(cx + dishR * 0.25f, cy + dishR * 0.25f),
+                                center = Offset(cx + dishR * 0.28f, cy + dishR * 0.28f),
                                 radius = dishR * 1.3f,
                             )
                         } else {
                             Brush.radialGradient(
-                                colors = listOf(Color(0xFFD5DCE5), Color(0xFFB5BECB)),
-                                center = Offset(cx + dishR * 0.25f, cy + dishR * 0.25f),
+                                colors = listOf(Color(0xFFD5DCE5), Color(0xFFAEB7C4)),
+                                center = Offset(cx + dishR * 0.28f, cy + dishR * 0.28f),
                                 radius = dishR * 1.3f,
                             )
                         },
@@ -1379,11 +1683,11 @@ private fun MinicompRotaryPotentiometer(
                         center = Offset(cx, cy),
                     )
 
-                    // Crisp rotating index pip / notch at 12 o'clock (rotates with knob)
+                    // Crisp rotating index pip / notch at 12 o'clock (small white highlight dot on MAKE-UP)
                     if (isGlowingOrange) {
                         drawCircle(
-                            color = Color(0x66FFFFFF),
-                            radius = 3.4.dp.toPx(),
+                            color = Color(0x55FFFFFF),
+                            radius = 3.2.dp.toPx(),
                             center = Offset(cx, cy - dishR * 0.66f),
                         )
                         drawCircle(
