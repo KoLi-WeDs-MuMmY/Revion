@@ -4238,6 +4238,97 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    /**
+     * Smart Power-On from Home (Phase 1 confirmed behavior):
+     * - If timer session is already active/paused: resume (if paused) and expand full-screen Timer Mode.
+     * - Else if a subject tag is already armed on Home: start immediately and expand full-screen Timer Mode.
+     * - Else: open cascading Subject/Lecture picker first, expanding full-screen immediately upon confirmation.
+     */
+    fun triggerHomeTimerPowerAction() {
+        val state = _uiState.value
+        val t = state.studyTimerGroupState
+        if (t.isTimerActiveSession) {
+            if (t.isPaused) {
+                pauseOrResumeStudyTimer()
+            }
+            _uiState.update { s ->
+                s.copy(
+                    activeTab = WorkspaceTab.TIMER_GROUP,
+                    isSettingsOpen = false,
+                    studyTimerGroupState = s.studyTimerGroupState.copy(
+                        isFullScreenHomeClockMode = true,
+                        splitPosture = SplitPosture.FULL_TIMER,
+                    ),
+                )
+            }
+            return
+        }
+
+        if (t.activeSubjectId != null || t.activeSubjectName != null) {
+            startManualTimerInternal(
+                subjectId = t.activeSubjectId,
+                subjectName = t.activeSubjectName,
+                subjectMood = t.activeSubjectMood,
+                lectureId = t.syncedLectureId,
+                lectureTitle = t.syncedLectureTitle,
+                batchName = t.activeBatchName ?: state.primaryBatch.name,
+                chapterTitle = t.activeChapterTitle,
+                launchFullScreenHomeClock = true,
+            )
+        } else {
+            openHomeClockTagPicker(launchFullScreenOnConfirm = true)
+        }
+    }
+
+    fun toggleFocusLockArmed() {
+        _uiState.update { state ->
+            val nextArmed = !state.studyTimerGroupState.focusLockArmed
+            state.copy(
+                studyTimerGroupState = state.studyTimerGroupState.copy(
+                    focusLockArmed = nextArmed,
+                ),
+            )
+        }
+    }
+
+    fun cycleHardwareFocusDial(deltaMinutes: Int? = null) {
+        val t = _uiState.value.studyTimerGroupState
+        if (deltaMinutes != null) {
+            if (t.isTimerActiveSession) {
+                adjustCustomTimerSeconds(deltaMinutes * 60)
+            } else {
+                adjustDefaultFocusMinutes(deltaMinutes)
+            }
+            return
+        }
+        val presets = listOf(15, 25, 45, 50, 60, 90)
+        val current = t.focusDurationMinutes
+        val next = presets.firstOrNull { it > current } ?: presets.first()
+        if (t.isTimerActiveSession) {
+            adjustCustomTimerSeconds((next - current) * 60)
+        } else {
+            adjustDefaultFocusMinutes(next - current)
+        }
+    }
+
+    fun cycleHardwareBreakDial() {
+        val t = _uiState.value.studyTimerGroupState
+        if (t.isTimerActiveSession && t.mode == StudyTimerMode.POMODORO) {
+            switchPomodoroPhase()
+            return
+        }
+        val breakPresets = listOf(5, 10, 15, 20)
+        val current = t.breakDurationMinutes
+        val next = breakPresets.firstOrNull { it > current } ?: breakPresets.first()
+        adjustDefaultBreakMinutes(next - current)
+    }
+
+    fun toggleHardwareTimerMode() {
+        val current = _uiState.value.studyTimerGroupState.mode
+        val next = if (current == StudyTimerMode.POMODORO) StudyTimerMode.STOPWATCH else StudyTimerMode.POMODORO
+        selectTimerMode(next)
+    }
+
     // --- Phase 1.6.3 / 1.6.4: Synced Study Timer & Authentic YPT Group Study Actions ---
 
     private fun syncClockTickFromTimerState(

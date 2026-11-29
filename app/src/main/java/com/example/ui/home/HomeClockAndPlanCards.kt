@@ -32,9 +32,14 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Label
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
@@ -70,22 +75,25 @@ import com.example.model.MotionIntensity
 import com.example.model.StandalonePlannerUiState
 import com.example.model.StudyBatch
 import com.example.model.StudyTimerGroupUiState
+import com.example.model.StudyTimerMode
 import com.example.model.VaultSubjectNode
 import com.example.ui.components.AnimatedLinearProgressBar
 import com.example.ui.components.tactileScale
 import com.example.ui.theme.AccentMood
 import com.example.ui.theme.GhickinTokens
 import com.example.ui.theme.MicroTagMono
+import com.example.ui.timer.ClockThemeStageLeaf
 import com.example.ui.timer.HardwareRadioU2ClockInstrument
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * 1.7.0 Home Hardware Radio-Style Watch Card ("MINICOMP U2") — Update.pdf pp. 2-4:
- * - Sculpted hardware audio-compressor watch inspired by the attached reference photo.
- * - Bezel ⚙ icon opens Quick Clock & Timer Settings directly.
- * - Illuminated Play key opens cascading Batch -> Subject -> Chapter -> Lecture picker
- *   and launches Full-Screen Focus.
- * - Compact Today's Revision & Today's Flashcards quick pills sit cleanly beneath the watch.
+ * Unified Home Clock Card mirroring whichever of the 6 Clock Themes is active:
+ * - When ClockThemeId.HARDWARE_RADIO_U2 is active: renders the full tactile skeuomorphic
+ *   MINICOMP U2 studio hardware unit with working dials, speaker MIX toggle, IN/Lock/Power keys,
+ *   and right-edge knurled jog wheel.
+ * - When any other Clock Theme (Grok Bot Orb, Sanctuary Analog, Coral Focus Ring, Classic 3D Flip,
+ *   or AMOLED Zen Halo) is active: dynamically replaces the Home watch with that live instrument
+ *   plus unified Mode, Focus Lock, Quick Settings, ±5m tune, and Power-On Full-Screen controls.
  */
 @Composable
 fun HomeRectangularFlipClockCard(
@@ -95,6 +103,11 @@ fun HomeRectangularFlipClockCard(
     motionIntensity: MotionIntensity,
     onClickTagSelector: () -> Unit,
     onClickPlayClock: () -> Unit,
+    onToggleFocusLock: () -> Unit = {},
+    onToggleTimerMode: () -> Unit = {},
+    onRotateCompressDial: (deltaMinutes: Int?) -> Unit = {},
+    onRotateMakeUpDial: () -> Unit = {},
+    onNudgeSideJog: (deltaMinutes: Int) -> Unit = {},
     onOpenQuickClockSettings: () -> Unit = {},
     onOpenDailyPage: ((DailyPageRoute) -> Unit)? = null,
     todayRevisionDone: Boolean = false,
@@ -102,6 +115,7 @@ fun HomeRectangularFlipClockCard(
     modifier: Modifier = Modifier,
 ) {
     val tokens = GhickinTokens.colors
+    val isTagActive = timerState.activeSubjectName != null
     val tagLabel = remember(timerState.activeSubjectName, timerState.syncedLectureTitle) {
         if (timerState.activeSubjectName != null) {
             buildString {
@@ -109,7 +123,7 @@ fun HomeRectangularFlipClockCard(
                 timerState.syncedLectureTitle?.let { append(" · $it") }
             }
         } else {
-            "Untagged · Tap Play"
+            "Untagged · Tap IN or Play"
         }
     }
 
@@ -119,16 +133,44 @@ fun HomeRectangularFlipClockCard(
             .testTag("home_rectangular_flip_clock_card"),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        // Tactile MINICOMP U2 Hardware Radio Watch
-        HardwareRadioU2ClockInstrument(
-            clockTickFlow = clockTickFlow,
-            compactMode = true,
-            tagLabel = timerState.activeSubjectName ?: "DEFAULT",
-            onPrimaryAction = onClickPlayClock,
-            onOpenQuickSettings = onOpenQuickClockSettings,
-        )
+        // Unified Active Clock Theme Mirror — swaps smoothly when user picks any of the 6 clocks
+        AnimatedContent(
+            targetState = clockTheme,
+            transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) },
+            label = "homeMirroredClockTheme",
+        ) { activeClock ->
+            if (activeClock == ClockThemeId.HARDWARE_RADIO_U2) {
+                HardwareRadioU2ClockInstrument(
+                    clockTickFlow = clockTickFlow,
+                    compactMode = true,
+                    tagLabel = timerState.activeSubjectName ?: "DEFAULT",
+                    isTagActive = isTagActive,
+                    focusLockArmed = timerState.focusLockArmed,
+                    onPrimaryAction = onClickPlayClock,
+                    onOpenTagPicker = onClickTagSelector,
+                    onToggleFocusLock = onToggleFocusLock,
+                    onToggleMode = onToggleTimerMode,
+                    onRotateCompressDial = onRotateCompressDial,
+                    onRotateMakeUpDial = onRotateMakeUpDial,
+                    onNudgeSideJog = onNudgeSideJog,
+                    onOpenQuickSettings = onOpenQuickClockSettings,
+                )
+            } else {
+                HomeMirroredThemeClockCard(
+                    timerState = timerState,
+                    clockTickFlow = clockTickFlow,
+                    clockTheme = activeClock,
+                    motionIntensity = motionIntensity,
+                    onClickPlayClock = onClickPlayClock,
+                    onToggleFocusLock = onToggleFocusLock,
+                    onToggleTimerMode = onToggleTimerMode,
+                    onNudgeFocusMinutes = onNudgeSideJog,
+                    onOpenQuickClockSettings = onOpenQuickClockSettings,
+                )
+            }
+        }
 
-        // Tag Lecture Strip + Clock Theme Indicator
+        // Tag Lecture Strip + One-Tap Clock Theme Switcher Pill
         Surface(
             shape = RoundedCornerShape(14.dp),
             color = tokens.carbonSurface,
@@ -149,7 +191,7 @@ fun HomeRectangularFlipClockCard(
                 Icon(
                     imageVector = Icons.Rounded.Label,
                     contentDescription = "Tag lecture",
-                    tint = if (timerState.activeSubjectName != null) timerState.activeSubjectMood.accent else tokens.inkMuted,
+                    tint = if (isTagActive) timerState.activeSubjectMood.accent else tokens.inkMuted,
                     modifier = Modifier.size(16.dp),
                 )
                 Text(
@@ -161,22 +203,37 @@ fun HomeRectangularFlipClockCard(
                     modifier = Modifier.weight(1f),
                 )
                 Surface(
-                    shape = RoundedCornerShape(7.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = tokens.obsidianSurface,
                     border = BorderStroke(1.dp, tokens.hairlineSubtle),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(role = Role.Button, onClick = onOpenQuickClockSettings)
+                        .testTag("home_clock_theme_pill"),
                 ) {
-                    Text(
-                        text = clockTheme.label,
-                        style = MicroTagMono,
-                        color = tokens.inkMuted,
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Tune,
+                            contentDescription = "Change clock theme",
+                            tint = tokens.themeAccent,
+                            modifier = Modifier.size(11.dp),
+                        )
+                        Text(
+                            text = clockTheme.label,
+                            style = MicroTagMono,
+                            color = tokens.inkSecondary,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
         }
 
-        // Revision & Flashcards Quick Pills tucked cleanly beneath the Radio Watch (Update.pdf p. 2)
+        // Revision & Flashcards Quick Pills tucked cleanly beneath the Home Clock
         if (onOpenDailyPage != null) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -200,6 +257,218 @@ fun HomeRectangularFlipClockCard(
                     onClick = { onOpenDailyPage(DailyPageRoute.TODAY_FLASHCARDS) },
                     modifier = Modifier.weight(1f),
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Sleek Home mirror container used when any non-Radio clock theme (Grok Bot Orb,
+ * Sanctuary Analog, Coral Focus Ring, Classic 3D Flip, AMOLED Zen Halo) is active,
+ * giving every clock identical one-tap Full-Screen Power-On, Focus Lock, Mode, and Tuning controls.
+ */
+@Composable
+private fun HomeMirroredThemeClockCard(
+    timerState: StudyTimerGroupUiState,
+    clockTickFlow: StateFlow<LiveClockTick>,
+    clockTheme: ClockThemeId,
+    motionIntensity: MotionIntensity,
+    onClickPlayClock: () -> Unit,
+    onToggleFocusLock: () -> Unit,
+    onToggleTimerMode: () -> Unit,
+    onNudgeFocusMinutes: (Int) -> Unit,
+    onOpenQuickClockSettings: () -> Unit,
+) {
+    val tokens = GhickinTokens.colors
+    val isLive = timerState.isTimerActiveSession
+
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = tokens.carbonSurface,
+        border = BorderStroke(1.dp, tokens.hairlineRest),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("home_mirrored_clock_container"),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            // Top Utility Row: Mode Toggle + Focus Lock + Quick Settings Gear
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = tokens.obsidianSurface,
+                    border = BorderStroke(1.dp, tokens.hairlineSubtle),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(role = Role.Button, onClick = onToggleTimerMode)
+                        .testTag("home_mirrored_mode_toggle"),
+                ) {
+                    Text(
+                        text = if (timerState.mode == StudyTimerMode.POMODORO) {
+                            "POMODORO · ${timerState.focusDurationMinutes}/${timerState.breakDurationMinutes}m"
+                        } else {
+                            "STOPWATCH · LIVE"
+                        },
+                        style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
+                        color = tokens.themeAccent,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = if (timerState.focusLockArmed) tokens.themeAccent.copy(alpha = 0.16f) else tokens.obsidianSurface,
+                        border = BorderStroke(
+                            1.dp,
+                            if (timerState.focusLockArmed) tokens.themeAccent.copy(alpha = 0.55f) else tokens.hairlineSubtle,
+                        ),
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button, onClick = onToggleFocusLock)
+                            .testTag("home_mirrored_lock_button"),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (timerState.focusLockArmed) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
+                                contentDescription = if (timerState.focusLockArmed) "Focus lock armed" else "Focus lock off",
+                                tint = if (timerState.focusLockArmed) tokens.themeAccent else tokens.inkMuted,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = CircleShape,
+                        color = tokens.obsidianSurface,
+                        border = BorderStroke(1.dp, tokens.hairlineSubtle),
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button, onClick = onOpenQuickClockSettings)
+                            .testTag("radio_watch_settings_button"),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Settings,
+                                contentDescription = "Quick clock settings",
+                                tint = tokens.inkSecondary,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Live Isolated Clock Theme Leaf matching Settings / Full-Screen Timer
+            ClockThemeStageLeaf(
+                clockTickFlow = clockTickFlow,
+                clockTheme = clockTheme,
+                motionIntensity = motionIntensity,
+                compactMode = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            // Bottom Tactile Transport Row: ±5m Nudge + Full-Screen Power-On Button
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (!isLive && timerState.mode == StudyTimerMode.POMODORO) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = tokens.obsidianSurface,
+                        border = BorderStroke(1.dp, tokens.hairlineRest),
+                        modifier = Modifier
+                            .height(48.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(role = Role.Button) { onNudgeFocusMinutes(-5) }
+                            .testTag("home_mirrored_minus5_button"),
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "-5m",
+                                style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
+                                color = tokens.inkPrimary,
+                            )
+                        }
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = tokens.primaryCta,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .tactileScale()
+                        .clickable(role = Role.Button, onClick = onClickPlayClock)
+                        .testTag("radio_watch_play_button"),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = if (isLive) Icons.Rounded.OpenInFull else Icons.Rounded.PowerSettingsNew,
+                            contentDescription = if (isLive) "Open Full-Screen Timer" else "Start Full-Screen Timer",
+                            tint = tokens.onPrimaryCta,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(7.dp))
+                        Text(
+                            text = if (isLive) "Open Full-Screen" else "Start Full-Screen",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = tokens.onPrimaryCta,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+
+                if (!isLive && timerState.mode == StudyTimerMode.POMODORO) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = tokens.obsidianSurface,
+                        border = BorderStroke(1.dp, tokens.hairlineRest),
+                        modifier = Modifier
+                            .height(48.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(role = Role.Button) { onNudgeFocusMinutes(5) }
+                            .testTag("home_mirrored_plus5_button"),
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "+5m",
+                                style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
+                                color = tokens.inkPrimary,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -571,13 +840,16 @@ private fun HomePlanTogglePill(
 }
 
 /**
- * Quick Clock & Timer Settings Modal opened directly from the ⚙ icon on Home's Radio Watch bezel.
+ * Quick Clock & Timer Settings Modal opened directly from Home's clock card or MINICOMP U2 bezel.
+ * Includes a one-tap 6-Clock Theme switcher so changing to Radio Tube U2, Grok Bot Orb,
+ * Sanctuary Analog, Coral Ring, Classic 3D Flip, or AMOLED Zen updates Home & Full-Screen live.
  */
 @Composable
 fun HomeQuickClockSettingsDialog(
     clockTheme: ClockThemeId,
     defaultFocusMinutes: Int,
     defaultBreakMinutes: Int,
+    onSelectClockTheme: (ClockThemeId) -> Unit,
     onAdjustFocus: (Int) -> Unit,
     onAdjustBreak: (Int) -> Unit,
     onOpenFullClockThemesInSettings: () -> Unit,
@@ -593,8 +865,8 @@ fun HomeQuickClockSettingsDialog(
             color = tokens.carbonSurface,
             border = BorderStroke(1.dp, tokens.hairlineRest),
             modifier = Modifier
-                .fillMaxWidth(0.90f)
-                .widthIn(max = 420.dp)
+                .fillMaxWidth(0.92f)
+                .widthIn(max = 460.dp)
                 .testTag("home_quick_clock_settings_dialog"),
         ) {
             Column(
@@ -617,7 +889,7 @@ fun HomeQuickClockSettingsDialog(
                             modifier = Modifier.size(18.dp),
                         )
                         Text(
-                            text = "Quick Clock Settings",
+                            text = "Quick Clock & Timer Settings",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = tokens.inkPrimary,
                         )
@@ -630,6 +902,58 @@ fun HomeQuickClockSettingsDialog(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(Icons.Rounded.Close, contentDescription = "Close", tint = tokens.inkMuted)
+                    }
+                }
+
+                // One-Tap Live Clock Theme Strip (Updates BOTH Home & Full-Screen Timer)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "ACTIVE CLOCK THEME (HOME + FULL-SCREEN)",
+                        style = MicroTagMono.copy(fontWeight = FontWeight.Bold),
+                        color = tokens.inkMuted,
+                    )
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        items(items = ClockThemeId.entries, key = { it.name }) { themeItem ->
+                            val isSelected = themeItem == clockTheme
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isSelected) tokens.primaryCta else tokens.obsidianSurface,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isSelected) tokens.primaryCta else tokens.hairlineRest,
+                                ),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable(role = Role.RadioButton) {
+                                        onSelectClockTheme(themeItem)
+                                    }
+                                    .testTag("quick_clock_theme_${themeItem.name.lowercase()}"),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(themeItem.palette.accent),
+                                    )
+                                    Text(
+                                        text = themeItem.label,
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        ),
+                                        color = if (isSelected) tokens.onPrimaryCta else tokens.inkPrimary,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -667,12 +991,12 @@ fun HomeQuickClockSettingsDialog(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Active Timer Clock Theme",
+                                text = "CLOCK GALLERY & THEME AUTO-PAIRING",
                                 style = MicroTagMono,
                                 color = tokens.inkMuted,
                             )
                             Text(
-                                text = "${clockTheme.label} · Customize in Settings",
+                                text = "${clockTheme.label} · Open Full Clock Settings",
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                                 color = tokens.inkPrimary,
                             )

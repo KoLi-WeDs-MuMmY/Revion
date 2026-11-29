@@ -278,13 +278,14 @@ data class StudyTimerGroupUiState(
     val showAllowedAppsSheet: Boolean = false,
     val inspectedMemberId: String? = null,
     val silentBoostCounts: Map<String, Int> = emptyMap(),
+    val focusLockArmed: Boolean = true,
 ) {
     val isTimerActiveSession: Boolean
         get() = isRunning || isPaused
 
-    /** True when the user started a manual study timer — enforces Vault-only access & collapsed nav. */
+    /** True when the user started a manual study timer with Focus Lock armed — enforces Vault-only access & collapsed nav. */
     val isManualTimerLocked: Boolean
-        get() = isTimerActiveSession && timerSource == TimerSessionSource.MANUAL
+        get() = isTimerActiveSession && timerSource == TimerSessionSource.MANUAL && focusLockArmed
 
     val isAutoTimerActive: Boolean
         get() = isRunning && timerSource != TimerSessionSource.MANUAL

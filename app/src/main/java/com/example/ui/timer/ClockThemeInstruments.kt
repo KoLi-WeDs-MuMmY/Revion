@@ -98,7 +98,16 @@ fun ClockThemeStageLeaf(
     clockTheme: ClockThemeId,
     motionIntensity: MotionIntensity,
     compactMode: Boolean,
+    tagLabel: String = "DEFAULT",
+    isTagActive: Boolean = false,
+    focusLockArmed: Boolean = true,
     onPrimaryAction: (() -> Unit)? = null,
+    onOpenTagPicker: (() -> Unit)? = null,
+    onToggleFocusLock: (() -> Unit)? = null,
+    onToggleMode: (() -> Unit)? = null,
+    onRotateCompressDial: ((deltaMinutes: Int?) -> Unit)? = null,
+    onRotateMakeUpDial: (() -> Unit)? = null,
+    onNudgeSideJog: ((deltaMinutes: Int) -> Unit)? = null,
     onOpenQuickSettings: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -122,7 +131,7 @@ fun ClockThemeStageLeaf(
             clockTickFlow = clockTickFlow,
             clockTheme = clockTheme,
             motionIntensity = motionIntensity,
-            tileSize = if (compactMode) FlipTileSize.STANDARD_SPLIT else FlipTileSize.HERO_FULLSCREEN,
+            tileSize = if (compactMode) FlipTileSize.COMPACT_HOME else FlipTileSize.HERO_FULLSCREEN,
             showSubLabels = true,
             modifier = modifier,
         )
@@ -134,7 +143,16 @@ fun ClockThemeStageLeaf(
         ClockThemeId.HARDWARE_RADIO_U2 -> HardwareRadioU2ClockInstrument(
             clockTickFlow = clockTickFlow,
             compactMode = compactMode,
+            tagLabel = tagLabel,
+            isTagActive = isTagActive,
+            focusLockArmed = focusLockArmed,
             onPrimaryAction = onPrimaryAction,
+            onOpenTagPicker = onOpenTagPicker,
+            onToggleFocusLock = onToggleFocusLock,
+            onToggleMode = onToggleMode,
+            onRotateCompressDial = onRotateCompressDial,
+            onRotateMakeUpDial = onRotateMakeUpDial,
+            onNudgeSideJog = onNudgeSideJog,
             onOpenQuickSettings = onOpenQuickSettings,
             modifier = modifier,
         )
@@ -788,440 +806,8 @@ fun AmoledZenHaloInstrument(
     }
 }
 
-// ── 5. HARDWARE RADIO WATCH ("MINICOMP U2" — Home Signature + 6th Clock Theme) ─
+// ── 5. HARDWARE RADIO WATCH ("MINICOMP U2") moved to MinicompU2RadioClock.kt ──
 
-/**
- * Tactile matte-grey hardware audio-compressor / radio watch directly inspired by the
- * attached MINICOMP U2 reference photo: recessed dark amber-glow tube VU meter with
- * sweeping orange needle, live digital timer readout, sculpted COMPRESS & amber MAKE-UP
- * rotary dials, speaker dot grille, illuminated hardware play key, and bezel ⚙ settings icon.
- */
-@Composable
-fun HardwareRadioU2ClockInstrument(
-    clockTickFlow: StateFlow<LiveClockTick>,
-    compactMode: Boolean,
-    tagLabel: String = "DEFAULT",
-    onPrimaryAction: (() -> Unit)? = null,
-    onOpenQuickSettings: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
-) {
-    val tick by clockTickFlow.collectAsStateWithLifecycle()
-    val formatted = formatClockDisplay(tick)
-
-    // Needle sweeps smoothly across the amber VU arc (-44° left to +44° right)
-    val targetNeedleAngle = remember(tick.displaySeconds, tick.isRunning, tick.mode) {
-        if (!tick.isRunning && !tick.isPaused) {
-            -26f
-        } else {
-            val ratio = if (tick.mode == StudyTimerMode.POMODORO) {
-                tick.pomodoroProgress
-            } else {
-                (tick.elapsedSeconds % 60) / 60f
-            }
-            -42f + (ratio * 84f)
-        }
-    }
-    val animatedNeedleAngle by animateFloatAsState(
-        targetValue = targetNeedleAngle,
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = 210f),
-        label = "u2NeedleSweep",
-    )
-
-    val chassisTop = Color(0xFFE1E4E8)
-    val chassisBottom = Color(0xFFCFD4DA)
-    val chassisBorder = Color(0xFFB1B7C0)
-    val labelInk = Color(0xFF32373F)
-
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = chassisTop,
-        border = BorderStroke(1.2.dp, chassisBorder),
-        modifier = modifier
-            .fillMaxWidth()
-            .shadow(10.dp, RoundedCornerShape(24.dp), ambientColor = Color(0x38000000), spotColor = Color(0x45000000))
-            .testTag("clock_theme_hardware_radio_u2"),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(chassisTop, chassisBottom)))
-                .padding(if (compactMode) 14.dp else 18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            // Top hardware status line + direct ⚙ settings button on bezel
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(if (tick.isRunning) Color(0xFFFF661A) else Color(0xFF94A3B8)),
-                    )
-                    Text(
-                        text = "MINICOMP U2",
-                        style = TextStyle(
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
-                            letterSpacing = 1.4.sp,
-                        ),
-                        color = labelInk,
-                    )
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = tagLabel.uppercase().take(16),
-                        style = TextStyle(
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 10.sp,
-                            letterSpacing = 0.8.sp,
-                        ),
-                        color = Color(0xFF5A616B),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (onOpenQuickSettings != null) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color(0xFFC4CAD2),
-                            border = BorderStroke(1.dp, Color(0xFFA7AFB9)),
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .clickable(onClick = onOpenQuickSettings)
-                                .testTag("radio_watch_settings_button"),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Settings,
-                                    contentDescription = "Quick timer and clock settings",
-                                    tint = Color(0xFF282D34),
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Recessed dark amber-glow tube VU meter screen
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(if (compactMode) 124.dp else 148.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color(0xFF0E0906),
-                                Color(0xFF231309),
-                                Color(0xFF42210D),
-                            ),
-                        ),
-                    )
-                    .border(1.5.dp, Color(0xFF1F1A17), RoundedCornerShape(14.dp)),
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val w = size.width
-                    val h = size.height
-                    val pivotX = w * 0.5f
-                    val pivotY = h * 1.18f
-                    val arcRadius = h * 0.90f
-
-                    // Warm vacuum-tube underglow
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(Color(0x55FF6B1A), Color(0x18FF6B1A), Color.Transparent),
-                            center = Offset(w * 0.5f, h * 0.96f),
-                            radius = w * 0.56f,
-                        ),
-                        radius = w * 0.56f,
-                        center = Offset(w * 0.5f, h * 0.96f),
-                    )
-
-                    // Curved VU meter scale arc
-                    drawArc(
-                        color = Color(0x99FF9A4D),
-                        startAngle = -132f,
-                        sweepAngle = 84f,
-                        useCenter = false,
-                        topLeft = Offset(pivotX - arcRadius, pivotY - arcRadius),
-                        size = Size(arcRadius * 2f, arcRadius * 2f),
-                        style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round),
-                    )
-
-                    // Scale ticks (-30, -20, -10, -5, 0)
-                    for (step in -4..4) {
-                        val deg = -90f + step * 10.5f
-                        val rad = deg * PI / 180.0
-                        val rInner = arcRadius * 0.93f
-                        val rOuter = arcRadius * 1.04f
-                        drawLine(
-                            color = if (step >= 2) Color(0xFFFF661A) else Color(0xCCFFE3B8),
-                            start = Offset(
-                                pivotX + (cos(rad) * rInner).toFloat(),
-                                pivotY + (sin(rad) * rInner).toFloat(),
-                            ),
-                            end = Offset(
-                                pivotX + (cos(rad) * rOuter).toFloat(),
-                                pivotY + (sin(rad) * rOuter).toFloat(),
-                            ),
-                            strokeWidth = if (step % 2 == 0) 1.8.dp.toPx() else 1.dp.toPx(),
-                        )
-                    }
-
-                    // Luminous orange sweeping VU needle
-                    rotate(degrees = animatedNeedleAngle, pivot = Offset(pivotX, pivotY)) {
-                        drawLine(
-                            color = Color(0x55FF6A1A),
-                            start = Offset(pivotX, pivotY - arcRadius * 0.25f),
-                            end = Offset(pivotX, pivotY - arcRadius * 1.07f),
-                            strokeWidth = 5.dp.toPx(),
-                            cap = StrokeCap.Round,
-                        )
-                        drawLine(
-                            color = Color(0xFFFFA552),
-                            start = Offset(pivotX, pivotY - arcRadius * 0.25f),
-                            end = Offset(pivotX, pivotY - arcRadius * 1.07f),
-                            strokeWidth = 2.dp.toPx(),
-                            cap = StrokeCap.Round,
-                        )
-                    }
-                }
-
-                // Subtle top meter scale numerals
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = "-30    -20    -10",
-                        style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 9.sp, letterSpacing = 0.5.sp),
-                        color = Color(0xBBFFD9A8),
-                    )
-                    Text(
-                        text = if (tick.mode == StudyTimerMode.STOPWATCH) "SW  M  S" else "PM  M  S",
-                        style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 9.sp, letterSpacing = 0.8.sp),
-                        color = Color(0x99FFD9A8),
-                    )
-                }
-
-                // Crisp amber-ivory digital timer readout centered cleanly in lower tube glass
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = formatted,
-                        style = TextStyle(
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = if (compactMode) 30.sp else 36.sp,
-                            letterSpacing = 1.sp,
-                            fontFeatureSettings = "tnum",
-                        ),
-                        color = Color(0xFFFFEBD0),
-                        maxLines = 1,
-                    )
-                    Text(
-                        text = if (tick.isRunning) "TUBE FOCUS · LIVE" else "TUBE FOCUS · ${tick.pomodoroPhase.label}",
-                        style = TextStyle(
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 9.sp,
-                            letterSpacing = 1.2.sp,
-                        ),
-                        color = Color(0xCCFF9C52),
-                        maxLines = 1,
-                    )
-                }
-            }
-
-            // Lower sculpted hardware controls deck: COMPRESS dial + Amber MAKE-UP dial + Speaker/Play key
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    HardwareRotaryKnob(
-                        label = "FOCUS",
-                        isGlowingOrange = false,
-                        size = if (compactMode) 44.dp else 52.dp,
-                    )
-                    HardwareRotaryKnob(
-                        label = "GAIN",
-                        isGlowingOrange = true,
-                        size = if (compactMode) 44.dp else 52.dp,
-                    )
-                }
-
-                // Speaker grille dot-matrix + Backlit hardware Play / Pause key
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SpeakerGrilleDisc(size = if (compactMode) 40.dp else 46.dp)
-
-                    if (onPrimaryAction != null) {
-                        val isLive = tick.isRunning
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (isLive) Color(0xFFFF7A33) else Color(0xFFEAB396),
-                            border = BorderStroke(1.dp, Color(0xFFD66A32)),
-                            modifier = Modifier
-                                .height(if (compactMode) 44.dp else 48.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable(onClick = onPrimaryAction)
-                                .testTag("radio_watch_play_button"),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            ) {
-                                Icon(
-                                    imageVector = if (isLive) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                    contentDescription = if (isLive) "Pause timer" else "Start timer",
-                                    tint = Color(0xFFFFFAF5),
-                                    modifier = Modifier.size(20.dp),
-                                )
-                                Text(
-                                    text = if (isLive) "PAUSE" else "PLAY",
-                                    style = TextStyle(
-                                        fontFamily = FontFamily.Monospace,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 11.sp,
-                                        letterSpacing = 0.8.sp,
-                                    ),
-                                    color = Color(0xFFFFFAF5),
-                                )
-                            }
-                        }
-                    } else {
-                        // Decorative backlit key cap when primary controls live in the Timer dock below
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (tick.isRunning) Color(0xFFFF7A33) else Color(0xFFD7DCE2),
-                            border = BorderStroke(1.dp, Color(0xFFB1B7C0)),
-                            modifier = Modifier.size(44.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = if (tick.isRunning) Icons.Rounded.PowerSettingsNew else Icons.Rounded.Lock,
-                                    contentDescription = null,
-                                    tint = if (tick.isRunning) Color.White else Color(0xFF4F5660),
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HardwareRotaryKnob(
-    label: String,
-    isGlowingOrange: Boolean,
-    size: Dp,
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Canvas(modifier = Modifier.size(size)) {
-            val cx = this.size.width / 2f
-            val cy = this.size.height / 2f
-            val outerR = this.size.minDimension * 0.48f
-            val innerR = this.size.minDimension * 0.36f
-
-            // Outer recessed bezel shadow
-            drawCircle(
-                color = Color(0xFF23272D),
-                radius = outerR,
-                center = Offset(cx, cy),
-            )
-            // Sculpted knob top cap
-            drawCircle(
-                brush = if (isGlowingOrange) {
-                    Brush.radialGradient(
-                        colors = listOf(Color(0xFFFF984A), Color(0xFFFF590A), Color(0xFFB33200)),
-                        center = Offset(cx - innerR * 0.25f, cy - innerR * 0.25f),
-                        radius = innerR * 1.4f,
-                    )
-                } else {
-                    Brush.radialGradient(
-                        colors = listOf(Color(0xFFF3F5F7), Color(0xFFC5CBD3), Color(0xFF9EA5AF)),
-                        center = Offset(cx - innerR * 0.25f, cy - innerR * 0.25f),
-                        radius = innerR * 1.4f,
-                    )
-                },
-                radius = innerR,
-                center = Offset(cx, cy),
-            )
-            // Indicator dot
-            drawCircle(
-                color = if (isGlowingOrange) Color(0xFFFFF4E6) else Color(0xFF3E444D),
-                radius = 2.dp.toPx(),
-                center = Offset(cx + innerR * 0.36f, cy - innerR * 0.42f),
-            )
-        }
-        Text(
-            text = label,
-            style = TextStyle(
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 8.sp,
-                letterSpacing = 0.8.sp,
-            ),
-            color = Color(0xFF474D56),
-        )
-    }
-}
-
-@Composable
-private fun SpeakerGrilleDisc(size: Dp) {
-    Canvas(modifier = Modifier.size(size)) {
-        val cx = this.size.width / 2f
-        val cy = this.size.height / 2f
-        val r = this.size.minDimension * 0.48f
-        drawCircle(color = Color(0xFF262A30), radius = r, center = Offset(cx, cy))
-        val rings = listOf(0.28f to 6, 0.56f to 10, 0.80f to 14)
-        drawCircle(color = Color(0xFF101215), radius = 1.4.dp.toPx(), center = Offset(cx, cy))
-        rings.forEach { (frac, count) ->
-            for (i in 0 until count) {
-                val a = (i * 2.0 * PI / count)
-                drawCircle(
-                    color = Color(0xFF0E1013),
-                    radius = 1.3.dp.toPx(),
-                    center = Offset(cx + (cos(a) * r * frac).toFloat(), cy + (sin(a) * r * frac).toFloat()),
-                )
-            }
-        }
-    }
-}
 
 // ── 6. SETTINGS THUMBNAIL PREVIEWS FOR ALL 6 CLOCK THEMES ───────────────────
 
@@ -1354,32 +940,61 @@ fun ClockThemeThumbnailPreview(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    // Mini Recessed CRT Tube Window
                     Box(
                         modifier = Modifier
-                            .weight(1f)
-                            .height(54.dp)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(Brush.verticalGradient(listOf(Color(0xFF120B07), Color(0xFF3A1D0B)))),
+                            .weight(1.25f)
+                            .height(64.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Brush.verticalGradient(listOf(Color(0xFF0B0503), Color(0xFF3E1807))))
+                            .border(1.dp, Color(0xFF1A1412), RoundedCornerShape(10.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            text = "25:00",
-                            style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 18.sp),
-                            color = Color(0xFFFFEBD0),
-                        )
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "TUBE COMP",
+                                style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 7.sp),
+                                color = Color(0xFFFF7A26),
+                            )
+                            Text(
+                                text = "25:00",
+                                style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 17.sp),
+                                color = Color(0xFFFFEBD0),
+                            )
+                        }
                     }
-                    Spacer(Modifier.width(10.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(26.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFFFF661A))
-                            .border(2.dp, Color(0xFF23272D), CircleShape),
-                    )
+                    // Mini Speaker Grille + Glowing Orange Power Key & Dial
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF1F2329))
+                                .border(1.5.dp, Color(0xFFFFFFFF), CircleShape),
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .size(width = 14.dp, height = 12.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(Color(0xFFF3F5F8))
+                                    .border(0.8.dp, Color(0xFF9CA5B2), RoundedCornerShape(4.dp)),
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(width = 16.dp, height = 12.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(Color(0xFFFF6200)),
+                            )
+                        }
+                    }
                 }
             }
         }
