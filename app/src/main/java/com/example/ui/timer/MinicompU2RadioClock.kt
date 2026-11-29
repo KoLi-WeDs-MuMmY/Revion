@@ -65,7 +65,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,6 +75,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.LiveClockTick
 import com.example.model.PomodoroPhase
 import com.example.model.StudyTimerMode
+import com.example.ui.theme.JetBrainsMonoFamily
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.PI
 import kotlin.math.cos
@@ -401,7 +401,7 @@ fun HardwareRadioU2ClockInstrument(
                                     Text(
                                         text = "IN",
                                         style = TextStyle(
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = JetBrainsMonoFamily,
                                             fontWeight = FontWeight.ExtraBold,
                                             fontSize = if (compactMode) 11.sp else 12.sp,
                                             letterSpacing = 0.6.sp,
@@ -521,7 +521,7 @@ fun HardwareRadioU2ClockInstrument(
                                 Text(
                                     text = "MINICOMP U2",
                                     style = TextStyle(
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = JetBrainsMonoFamily,
                                         fontWeight = FontWeight.Black,
                                         fontSize = if (compactMode) 10.sp else 11.sp,
                                         letterSpacing = 0.9.sp,
@@ -534,7 +534,7 @@ fun HardwareRadioU2ClockInstrument(
                             Text(
                                 text = "HARDWARE REV. 2.4",
                                 style = TextStyle(
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = JetBrainsMonoFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 7.5.sp,
                                     letterSpacing = 0.6.sp,
@@ -558,7 +558,7 @@ fun HardwareRadioU2ClockInstrument(
                                 Text(
                                     text = if (tick.isRunning) "LIVE FOCUS" else "TAP TO TUNE",
                                     style = TextStyle(
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = JetBrainsMonoFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 7.sp,
                                         letterSpacing = 0.5.sp,
@@ -745,7 +745,7 @@ private fun MinicompCrtVuScreen(
                     Text(
                         text = "⁘ $cleanTag ⁘",
                         style = TextStyle(
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = JetBrainsMonoFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 8.5.sp,
                             letterSpacing = 0.8.sp,
@@ -758,7 +758,7 @@ private fun MinicompCrtVuScreen(
                     Text(
                         text = if (tick.mode == StudyTimerMode.STOPWATCH) "SW  M  S" else "dB  M  S",
                         style = TextStyle(
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = JetBrainsMonoFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 7.5.sp,
                             letterSpacing = 0.5.sp,
@@ -778,7 +778,7 @@ private fun MinicompCrtVuScreen(
                         Text(
                             text = mark,
                             style = TextStyle(
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = JetBrainsMonoFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 8.5.sp,
                             ),
@@ -799,7 +799,7 @@ private fun MinicompCrtVuScreen(
                 Text(
                     text = "TUBE",
                     style = TextStyle(
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = JetBrainsMonoFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 7.sp,
                         letterSpacing = 1.6.sp,
@@ -810,7 +810,7 @@ private fun MinicompCrtVuScreen(
                 Text(
                     text = "COMPRESSOR",
                     style = TextStyle(
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = JetBrainsMonoFamily,
                         fontWeight = FontWeight.Black,
                         fontSize = if (compactMode) 11.sp else 12.5.sp,
                         letterSpacing = 1.4.sp,
@@ -825,7 +825,7 @@ private fun MinicompCrtVuScreen(
                         else -> "BY CERPOW"
                     },
                     style = TextStyle(
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = JetBrainsMonoFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 6.8.sp,
                         letterSpacing = 1.sp,
@@ -835,12 +835,12 @@ private fun MinicompCrtVuScreen(
                 )
                 Text(
                     text = formattedTime,
-                    style = TextStyle(
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.ExtraBold,
+                    style = DisplayTimecodeStyle(
                         fontSize = if (compactMode) 22.sp else 27.sp,
+                        fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 1.2.sp,
-                        fontFeatureSettings = "tnum",
+                        glowColor = Color(0xA6FF6A1A),
+                        glowBlurRadiusPx = if (compactMode) 12f else 16f,
                     ),
                     color = Color(0xFFFFEBD0),
                     maxLines = 1,
@@ -859,7 +859,7 @@ private fun MinicompCrtVuScreen(
                     Text(
                         text = "INPUT",
                         style = TextStyle(
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = JetBrainsMonoFamily,
                             fontSize = 6.8.sp,
                             letterSpacing = 0.6.sp,
                         ),
@@ -868,7 +868,7 @@ private fun MinicompCrtVuScreen(
                     Text(
                         text = "${tick.focusDurationMinutes}m FOC",
                         style = TextStyle(
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = JetBrainsMonoFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 8.sp,
                         ),
@@ -879,7 +879,7 @@ private fun MinicompCrtVuScreen(
                     Text(
                         text = "OUTPUT",
                         style = TextStyle(
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = JetBrainsMonoFamily,
                             fontSize = 6.8.sp,
                             letterSpacing = 0.6.sp,
                         ),
@@ -888,7 +888,7 @@ private fun MinicompCrtVuScreen(
                     Text(
                         text = "+${tick.breakDurationMinutes}m BRK",
                         style = TextStyle(
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = JetBrainsMonoFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 8.sp,
                         ),
@@ -1059,7 +1059,7 @@ private fun MinicompSpeakerPlate(
                 Text(
                     text = if (mode == StudyTimerMode.STOPWATCH) "MIX · SW" else "MIX · PM",
                     style = TextStyle(
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = JetBrainsMonoFamily,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 8.sp,
                         letterSpacing = 1.1.sp,
@@ -1234,7 +1234,7 @@ private fun MinicompRotaryPotentiometer(
             Text(
                 text = topMark,
                 style = TextStyle(
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = JetBrainsMonoFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 7.5.sp,
                 ),
@@ -1244,7 +1244,7 @@ private fun MinicompRotaryPotentiometer(
             Text(
                 text = leftMark,
                 style = TextStyle(
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = JetBrainsMonoFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 7.5.sp,
                 ),
@@ -1256,7 +1256,7 @@ private fun MinicompRotaryPotentiometer(
             Text(
                 text = rightMark,
                 style = TextStyle(
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = JetBrainsMonoFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 7.5.sp,
                 ),
@@ -1358,7 +1358,7 @@ private fun MinicompRotaryPotentiometer(
                 Text(
                     text = centerSymbol,
                     style = TextStyle(
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = JetBrainsMonoFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 8.sp,
                     ),
@@ -1376,7 +1376,7 @@ private fun MinicompRotaryPotentiometer(
             Text(
                 text = title,
                 style = TextStyle(
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = JetBrainsMonoFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 8.5.sp,
                     letterSpacing = 0.8.sp,
@@ -1387,7 +1387,7 @@ private fun MinicompRotaryPotentiometer(
             Text(
                 text = valueBadge,
                 style = TextStyle(
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = JetBrainsMonoFamily,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 8.sp,
                 ),
