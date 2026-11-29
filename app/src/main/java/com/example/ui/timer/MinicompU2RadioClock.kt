@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -49,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -79,6 +79,7 @@ import com.example.ui.theme.JetBrainsMonoFamily
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.min
 import kotlin.math.sin
 
 private fun formatRadioTimecode(tick: LiveClockTick): String {
@@ -608,21 +609,115 @@ private fun MinicompCrtVuScreen(
             )
             .border(2.dp, Color(0xFF141110), screenShape),
     ) {
-        // Recessed CRT Glass Sheen + Warm Filament Glow + Analog VU Arc & Sweeping Needle
+        // Static CRT glass sheen + apex-anchored single VU arc, dotted fade tips & inward ticks (cached)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .drawWithCache {
+                    val w = size.width
+                    val h = size.height
+
+                    val trenchBrush = Brush.verticalGradient(
+                        colors = listOf(Color(0xAA000000), Color.Transparent),
+                        startY = 0f,
+                        endY = h * 0.22f,
+                    )
+                    val sheenBrush = Brush.linearGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            Color(0x0DFFFFFF),
+                            Color.Transparent,
+                        ),
+                        start = Offset(0f, h),
+                        end = Offset(w, 0f),
+                    )
+
+                    val apexY = h * 0.255f
+                    val arcR = min(h * 0.56f, w * 0.58f)
+                    val pivotX = w * 0.50f
+                    val pivotY = apexY + arcR
+                    val arcTopLeft = Offset(pivotX - arcR, pivotY - arcR)
+                    val arcSize = Size(arcR * 2f, arcR * 2f)
+
+                    val solidStroke = Stroke(width = 1.25.dp.toPx(), cap = StrokeCap.Round)
+                    val dottedTipStroke = Stroke(
+                        width = 1.1.dp.toPx(),
+                        cap = StrokeCap.Round,
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 3.dp.toPx())),
+                    )
+                    val tickStrokePx = 1.1.dp.toPx()
+                    val tickLengthPx = 5.dp.toPx()
+                    val tickAngles = floatArrayOf(-34f, -17f, 0f, 17f, 34f)
+                    val tickSegments = tickAngles.map { offsetDeg ->
+                        val rad = (-90f + offsetDeg) * PI / 180.0
+                        val cosA = cos(rad).toFloat()
+                        val sinA = sin(rad).toFloat()
+                        val outerPt = Offset(pivotX + cosA * arcR, pivotY + sinA * arcR)
+                        val innerPt = Offset(
+                            pivotX + cosA * (arcR - tickLengthPx),
+                            pivotY + sinA * (arcR - tickLengthPx),
+                        )
+                        Triple(outerPt, innerPt, offsetDeg >= 30f)
+                    }
+
+                    onDrawBehind {
+                        // Subtle top-inner shadow trench
+                        drawRect(brush = trenchBrush)
+
+                        // Subtle diagonal optical glass reflection
+                        drawRect(brush = sheenBrush)
+
+                        // Subtle dotted outer fade tips beyond the solid VU arc
+                        drawArc(
+                            color = Color(0xFF9A3412).copy(alpha = 0.72f),
+                            startAngle = -136f,
+                            sweepAngle = 8f,
+                            useCenter = false,
+                            topLeft = arcTopLeft,
+                            size = arcSize,
+                            style = dottedTipStroke,
+                        )
+                        drawArc(
+                            color = Color(0xFF9A3412).copy(alpha = 0.72f),
+                            startAngle = -52f,
+                            sweepAngle = 8f,
+                            useCenter = false,
+                            topLeft = arcTopLeft,
+                            size = arcSize,
+                            style = dottedTipStroke,
+                        )
+
+                        // Single thin warm-orange VU scale arc cleanly above TUBE
+                        drawArc(
+                            color = Color(0xFFEA580C).copy(alpha = 0.90f),
+                            startAngle = -128f,
+                            sweepAngle = 76f,
+                            useCenter = false,
+                            topLeft = arcTopLeft,
+                            size = arcSize,
+                            style = solidStroke,
+                        )
+
+                        // 5 crisp inward-pointing radial tick marks (-30, -20, -10, -5, 0)
+                        tickSegments.forEach { (outerPt, innerPt, isZeroMark) ->
+                            drawLine(
+                                color = if (isZeroMark) Color(0xFFF97316) else Color(0xFFD9531E),
+                                start = outerPt,
+                                end = innerPt,
+                                strokeWidth = tickStrokePx,
+                                cap = StrokeCap.Round,
+                            )
+                        }
+                    }
+                },
+        )
+
+        // Live animated CRT layer: existing underglow pulse (Step 2 target) + thin bounded VU needle
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
 
-            // Subtle top-inner shadow trench
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(Color(0xAA000000), Color.Transparent),
-                    startY = 0f,
-                    endY = h * 0.22f,
-                ),
-            )
-
-            // Warm vacuum-tube underglow bloom from lower tube chamber
+            // Warm vacuum-tube underglow bloom from lower tube chamber (untouched until Step 2)
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
@@ -637,92 +732,35 @@ private fun MinicompCrtVuScreen(
                 center = Offset(w * 0.5f, h * 0.88f),
             )
 
-            // Subtle diagonal optical glass reflection
-            drawRect(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        Color(0x0DFFFFFF),
-                        Color.Transparent,
-                    ),
-                    start = Offset(0f, h),
-                    end = Offset(w, 0f),
-                ),
-            )
-
-            // VU Meter Arc Geometry in upper-mid chamber
+            // Shorter, thinner VU needle anchored on the upper arc and stopping cleanly above TUBE
+            val apexY = h * 0.255f
+            val arcR = min(h * 0.56f, w * 0.58f)
             val pivotX = w * 0.50f
-            val pivotY = h * 0.86f
-            val outerArcR = h * 0.52f
-            val activeArcR = h * 0.46f
+            val pivotY = apexY + arcR
+            val clampedNeedleAngle = needleAngle.coerceIn(-38f, 38f)
+            val needleInnerR = arcR * 0.78f
+            val needleOuterR = arcR * 1.07f
 
-            // Scale Arc 1: Dotted Reference Track
-            drawArc(
-                color = Color(0xFF8C3515),
-                startAngle = -134f,
-                sweepAngle = 88f,
-                useCenter = false,
-                topLeft = Offset(pivotX - outerArcR, pivotY - outerArcR),
-                size = Size(outerArcR * 2f, outerArcR * 2f),
-                style = Stroke(
-                    width = 1.2.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 8f)),
-                ),
-            )
-
-            // Scale Arc 2: Active Amber Glow Track
-            drawArc(
-                color = Color(0xFFEA580C).copy(alpha = 0.85f),
-                startAngle = -130f,
-                sweepAngle = 80f,
-                useCenter = false,
-                topLeft = Offset(pivotX - activeArcR, pivotY - activeArcR),
-                size = Size(activeArcR * 2f, activeArcR * 2f),
-                style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round),
-            )
-
-            // Radial Graduation Tick Marks (-30, -20, -10, -5, 0)
-            for (step in -4..4) {
-                val deg = -90f + step * 10f
-                val rad = deg * PI / 180.0
-                val innerR = activeArcR * 0.88f
-                val outerR = activeArcR * 1.08f
+            rotate(degrees = clampedNeedleAngle, pivot = Offset(pivotX, pivotY)) {
                 drawLine(
-                    color = if (step >= 3) Color(0xFFF87171) else Color(0xFFF97316),
-                    start = Offset(
-                        pivotX + (cos(rad) * innerR).toFloat(),
-                        pivotY + (sin(rad) * innerR).toFloat(),
-                    ),
-                    end = Offset(
-                        pivotX + (cos(rad) * outerR).toFloat(),
-                        pivotY + (sin(rad) * outerR).toFloat(),
-                    ),
-                    strokeWidth = if (step % 2 == 0) 1.5.dp.toPx() else 1.dp.toPx(),
-                    cap = StrokeCap.Round,
-                )
-            }
-
-            // Luminous Sweeping VU Meter Needle with Multi-Stage Optical Bloom
-            rotate(degrees = needleAngle, pivot = Offset(pivotX, pivotY)) {
-                drawLine(
-                    color = Color(0xFFFF4500).copy(alpha = 0.34f * tubeGlowAlpha),
-                    start = Offset(pivotX, pivotY - activeArcR * 0.20f),
-                    end = Offset(pivotX, pivotY - activeArcR * 1.18f),
-                    strokeWidth = 6.dp.toPx(),
+                    color = Color(0xFFFF4500).copy(alpha = 0.24f * tubeGlowAlpha),
+                    start = Offset(pivotX, pivotY - needleInnerR),
+                    end = Offset(pivotX, pivotY - needleOuterR),
+                    strokeWidth = 3.dp.toPx(),
                     cap = StrokeCap.Round,
                 )
                 drawLine(
-                    color = Color(0xFFFF5A1F),
-                    start = Offset(pivotX, pivotY - activeArcR * 0.20f),
-                    end = Offset(pivotX, pivotY - activeArcR * 1.18f),
-                    strokeWidth = 2.4.dp.toPx(),
+                    color = Color(0xFFFF4D1A),
+                    start = Offset(pivotX, pivotY - needleInnerR),
+                    end = Offset(pivotX, pivotY - needleOuterR),
+                    strokeWidth = 1.5.dp.toPx(),
                     cap = StrokeCap.Round,
                 )
                 drawLine(
-                    color = Color(0xFFFFD5A0),
-                    start = Offset(pivotX, pivotY - activeArcR * 0.25f),
-                    end = Offset(pivotX, pivotY - activeArcR * 1.16f),
-                    strokeWidth = 1.dp.toPx(),
+                    color = Color(0xFFFFC794),
+                    start = Offset(pivotX, pivotY - (needleInnerR + 2.dp.toPx())),
+                    end = Offset(pivotX, pivotY - needleOuterR),
+                    strokeWidth = 0.6.dp.toPx(),
                     cap = StrokeCap.Round,
                 )
             }
@@ -788,11 +826,11 @@ private fun MinicompCrtVuScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Central Tube Header + Crisp Phosphor Timecode
+            // Central Tube Header + Crisp Phosphor Timecode (cleared cleanly below VU arc & needle)
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = if (compactMode) 36.dp else 44.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(1.dp),
             ) {
