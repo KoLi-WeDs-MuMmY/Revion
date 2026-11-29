@@ -279,6 +279,9 @@ data class StudyTimerGroupUiState(
     val inspectedMemberId: String? = null,
     val silentBoostCounts: Map<String, Int> = emptyMap(),
     val focusLockArmed: Boolean = true,
+    val soundscapeProfile: SoundscapeNoiseProfile = SoundscapeNoiseProfile.WHITE,
+    val isSoundscapePlaying: Boolean = false,
+    val soundscapeVolume: Float = 0.42f,
 ) {
     val isTimerActiveSession: Boolean
         get() = isRunning || isPaused

@@ -146,6 +146,14 @@ class MainActivity : ComponentActivity() {
                     onReplayDailyGatePreview = workspaceViewModel::replayDailyGatePreview,
                     onAcceptPlannerAiProposal = workspaceViewModel::acceptPlannerAiProposal,
                     onRejectPlannerAiProposal = workspaceViewModel::rejectPlannerAiProposal,
+                    onTriggerHomeTimerPowerAction = workspaceViewModel::triggerHomeTimerPowerAction,
+                    onToggleFocusLockArmed = workspaceViewModel::toggleFocusLockArmed,
+                    onCycleHardwareFocusDial = workspaceViewModel::cycleHardwareFocusDial,
+                    onCycleHardwareBreakDial = workspaceViewModel::cycleHardwareBreakDial,
+                    onToggleHardwareTimerMode = workspaceViewModel::toggleHardwareTimerMode,
+                    onToggleSoundscapePlaying = workspaceViewModel::toggleSoundscapePlaying,
+                    onSelectSoundscapeProfile = workspaceViewModel::selectSoundscapeProfile,
+                    onUpdateSoundscapeVolume = workspaceViewModel::updateSoundscapeVolume,
                 )
             }
 

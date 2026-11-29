@@ -4329,6 +4329,36 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
         selectTimerMode(next)
     }
 
+    fun toggleSoundscapePlaying() {
+        _uiState.update { state ->
+            val t = state.studyTimerGroupState
+            state.copy(
+                studyTimerGroupState = t.copy(isSoundscapePlaying = !t.isSoundscapePlaying),
+            )
+        }
+    }
+
+    fun selectSoundscapeProfile(profile: com.example.model.SoundscapeNoiseProfile) {
+        _uiState.update { state ->
+            val t = state.studyTimerGroupState
+            state.copy(
+                studyTimerGroupState = t.copy(
+                    soundscapeProfile = profile,
+                    isSoundscapePlaying = true,
+                ),
+            )
+        }
+    }
+
+    fun updateSoundscapeVolume(volume: Float) {
+        val clamped = volume.coerceIn(0f, 1f)
+        _uiState.update { state ->
+            state.copy(
+                studyTimerGroupState = state.studyTimerGroupState.copy(soundscapeVolume = clamped),
+            )
+        }
+    }
+
     // --- Phase 1.6.3 / 1.6.4: Synced Study Timer & Authentic YPT Group Study Actions ---
 
     private fun syncClockTickFromTimerState(
@@ -4407,7 +4437,16 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
     fun adjustCustomTimerSeconds(deltaSeconds: Int) {
         _uiState.update { state ->
             val t = state.studyTimerGroupState
-            if (t.isTimerActiveSession) return@update state
+            if (t.isTimerActiveSession) {
+                val liveRemaining = _clockTick.value.remainingSeconds
+                val nextRemaining = (liveRemaining + deltaSeconds).coerceIn(30, 10800)
+                val nextTimer = t.copy(
+                    remainingSeconds = nextRemaining,
+                    elapsedSeconds = _clockTick.value.elapsedSeconds,
+                )
+                syncClockTickFromTimerState(nextTimer)
+                return@update state.copy(studyTimerGroupState = nextTimer)
+            }
             val baseSec = if (t.pomodoroPhase == PomodoroPhase.FOCUS) {
                 t.remainingSeconds
             } else {
@@ -4623,13 +4662,18 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
         studyTimerJob = viewModelScope.launch {
             while (true) {
                 delay(1000L)
+                var completedPomodoroPhase = false
                 _clockTick.update { tick ->
                     if (!tick.isRunning) return@update tick
                     val nextElapsed = tick.elapsedSeconds + 1
-                    val nextRemaining = if (tick.mode == StudyTimerMode.POMODORO && tick.timerSource == TimerSessionSource.MANUAL) {
+                    val isManualPomodoro = tick.mode == StudyTimerMode.POMODORO && tick.timerSource == TimerSessionSource.MANUAL
+                    val nextRemaining = if (isManualPomodoro) {
                         (tick.remainingSeconds - 1).coerceAtLeast(0)
                     } else {
                         tick.remainingSeconds
+                    }
+                    if (isManualPomodoro && tick.remainingSeconds > 0 && nextRemaining == 0) {
+                        completedPomodoroPhase = true
                     }
                     tick.copy(
                         elapsedSeconds = nextElapsed,
@@ -4637,7 +4681,37 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
                         peerElapsedOffsetSeconds = tick.peerElapsedOffsetSeconds + 1,
                     )
                 }
+                if (completedPomodoroPhase) {
+                    handlePomodoroPhaseReachedZero()
+                }
             }
+        }
+    }
+
+    private fun handlePomodoroPhaseReachedZero() {
+        _uiState.update { state ->
+            val t = state.studyTimerGroupState
+            val finishedFocus = t.pomodoroPhase == PomodoroPhase.FOCUS
+            val nextPhase = if (finishedFocus) PomodoroPhase.BREAK else PomodoroPhase.FOCUS
+            val nextRemaining = if (nextPhase == PomodoroPhase.FOCUS) {
+                (t.focusDurationMinutes * 60) + t.customDurationSecondsRemainder
+            } else {
+                t.breakDurationMinutes * 60
+            }
+            val nextTimer = t.copy(
+                pomodoroPhase = nextPhase,
+                completedCycles = if (finishedFocus) t.completedCycles + 1 else t.completedCycles,
+                remainingSeconds = nextRemaining,
+                elapsedSeconds = _clockTick.value.elapsedSeconds,
+                userStatus = if (nextPhase == PomodoroPhase.BREAK) YptMemberStatus.ON_BREAK else YptMemberStatus.FOCUSING,
+                singleTimerLockNotice = if (finishedFocus) {
+                    "Focus sprint complete! Switched to ${t.breakDurationMinutes}m break."
+                } else {
+                    "Break complete! Back into ${t.focusDurationMinutes}m focus sprint."
+                },
+            )
+            syncClockTickFromTimerState(nextTimer)
+            state.copy(studyTimerGroupState = nextTimer)
         }
     }
 

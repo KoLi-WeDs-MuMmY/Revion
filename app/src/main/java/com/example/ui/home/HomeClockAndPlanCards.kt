@@ -941,7 +941,7 @@ fun HomeQuickClockSettingsDialog(
                                         modifier = Modifier
                                             .size(8.dp)
                                             .clip(CircleShape)
-                                            .background(themeItem.palette.accent),
+                                            .background(themeItem.palette.accentColor),
                                     )
                                     Text(
                                         text = themeItem.label,

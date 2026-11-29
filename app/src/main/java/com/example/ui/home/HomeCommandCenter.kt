@@ -131,6 +131,12 @@ fun HomeCommandCenter(
     onTogglePlannerUserTask: (String) -> Unit = {},
     onAdjustDefaultFocusMinutes: (Int) -> Unit = {},
     onAdjustDefaultBreakMinutes: (Int) -> Unit = {},
+    onSelectClockTheme: (com.example.model.ClockThemeId) -> Unit = {},
+    onTriggerHomeTimerPowerAction: () -> Unit = {},
+    onToggleFocusLockArmed: () -> Unit = {},
+    onToggleHardwareTimerMode: () -> Unit = {},
+    onCycleHardwareFocusDial: (deltaMinutes: Int?) -> Unit = {},
+    onCycleHardwareBreakDial: () -> Unit = {},
     onOpenClockThemesSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -199,6 +205,12 @@ fun HomeCommandCenter(
                 onTogglePlannerUserTask = onTogglePlannerUserTask,
                 onAdjustDefaultFocusMinutes = onAdjustDefaultFocusMinutes,
                 onAdjustDefaultBreakMinutes = onAdjustDefaultBreakMinutes,
+                onSelectClockTheme = onSelectClockTheme,
+                onTriggerHomeTimerPowerAction = onTriggerHomeTimerPowerAction,
+                onToggleFocusLockArmed = onToggleFocusLockArmed,
+                onToggleHardwareTimerMode = onToggleHardwareTimerMode,
+                onCycleHardwareFocusDial = onCycleHardwareFocusDial,
+                onCycleHardwareBreakDial = onCycleHardwareBreakDial,
                 onOpenClockThemesSettings = onOpenClockThemesSettings,
             )
         }
@@ -233,6 +245,12 @@ private fun HomeCommandCanvas(
     onTogglePlannerUserTask: (String) -> Unit,
     onAdjustDefaultFocusMinutes: (Int) -> Unit,
     onAdjustDefaultBreakMinutes: (Int) -> Unit,
+    onSelectClockTheme: (com.example.model.ClockThemeId) -> Unit,
+    onTriggerHomeTimerPowerAction: () -> Unit,
+    onToggleFocusLockArmed: () -> Unit,
+    onToggleHardwareTimerMode: () -> Unit,
+    onCycleHardwareFocusDial: (deltaMinutes: Int?) -> Unit,
+    onCycleHardwareBreakDial: () -> Unit,
     onOpenClockThemesSettings: () -> Unit,
 ) {
     val tokens = GhickinTokens.colors
@@ -383,15 +401,8 @@ private fun HomeCommandCanvas(
                 }
             }
 
-            // Section 1.2: MINICOMP U2 Hardware Radio Watch + Interactive Home Planner Card
+            // Section 1.2: Active Mirrored Clock Instrument (MINICOMP U2 / Grok Bot / etc.) + Home Planner
             item(key = "home_flip_clock_and_plan") {
-                val onPlayClick = {
-                    if (uiState.studyTimerGroupState.isTimerActiveSession) {
-                        onQuickOpenStudyTimer()
-                    } else {
-                        onOpenHomeClockTagPicker(true)
-                    }
-                }
                 if (isWideLayout) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -404,7 +415,12 @@ private fun HomeCommandCanvas(
                             clockTheme = uiState.settingsPrefs.clockTheme,
                             motionIntensity = uiState.settingsPrefs.motionIntensity,
                             onClickTagSelector = { onOpenHomeClockTagPicker(false) },
-                            onClickPlayClock = onPlayClick,
+                            onClickPlayClock = onTriggerHomeTimerPowerAction,
+                            onToggleFocusLock = onToggleFocusLockArmed,
+                            onToggleTimerMode = onToggleHardwareTimerMode,
+                            onRotateCompressDial = onCycleHardwareFocusDial,
+                            onRotateMakeUpDial = onCycleHardwareBreakDial,
+                            onNudgeSideJog = { delta -> onCycleHardwareFocusDial(delta) },
                             onOpenQuickClockSettings = { showQuickClockSettings = true },
                             onOpenDailyPage = onOpenDailyPage,
                             todayRevisionDone = homeState.todayRevisionCompleted,
@@ -426,7 +442,12 @@ private fun HomeCommandCanvas(
                             clockTheme = uiState.settingsPrefs.clockTheme,
                             motionIntensity = uiState.settingsPrefs.motionIntensity,
                             onClickTagSelector = { onOpenHomeClockTagPicker(false) },
-                            onClickPlayClock = onPlayClick,
+                            onClickPlayClock = onTriggerHomeTimerPowerAction,
+                            onToggleFocusLock = onToggleFocusLockArmed,
+                            onToggleTimerMode = onToggleHardwareTimerMode,
+                            onRotateCompressDial = onCycleHardwareFocusDial,
+                            onRotateMakeUpDial = onCycleHardwareBreakDial,
+                            onNudgeSideJog = { delta -> onCycleHardwareFocusDial(delta) },
                             onOpenQuickClockSettings = { showQuickClockSettings = true },
                             onOpenDailyPage = onOpenDailyPage,
                             todayRevisionDone = homeState.todayRevisionCompleted,
@@ -692,12 +713,13 @@ private fun HomeCommandCanvas(
             }
         }
 
-        // Quick Clock & Timer Settings Modal from Home's Radio Watch bezel ⚙ icon
+        // Quick Clock & Timer Settings Modal (mirrors any of the 7 Clock Themes live onto Home)
         if (showQuickClockSettings) {
             HomeQuickClockSettingsDialog(
                 clockTheme = uiState.settingsPrefs.clockTheme,
                 defaultFocusMinutes = uiState.settingsPrefs.defaultFocusMinutes,
                 defaultBreakMinutes = uiState.settingsPrefs.defaultBreakMinutes,
+                onSelectClockTheme = onSelectClockTheme,
                 onAdjustFocus = onAdjustDefaultFocusMinutes,
                 onAdjustBreak = onAdjustDefaultBreakMinutes,
                 onOpenFullClockThemesInSettings = onOpenClockThemesSettings,

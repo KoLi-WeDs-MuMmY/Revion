@@ -74,35 +74,35 @@ enum class ClockThemeId(
 ) {
     GROK_BOT_ORB(
         id = "grok_bot_orb",
-        label = "Grok Bot Orb",
-        subtitle = "Obsidian glow backdrop & expressive animated Grok Bot character",
+        label = "Grok Bot V3.8",
+        subtitle = "Obsidian starfield, dual cyan orbital rings & blinking Grok visor",
         pairedThemeLabel = "Grok Black",
         palette = ClockThemePalette(
-            housingBackground = Color(0xFF07070A),
-            housingBorder = Color(0xFF262630),
-            topHalfSurface = Color(0xFF15151C),
-            bottomHalfSurface = Color(0xFF101016),
-            tileBorder = Color(0xFF2C2C38),
-            creaseLine = Color(0xFF050507),
-            hingeNotch = Color(0xFF424252),
-            digitInk = Color(0xFFF8F9FA),
-            subLabelInk = Color(0xFF9EA0B0),
-            accentColor = Color(0xFFE4E6F2),
+            housingBackground = Color(0xFF07090E),
+            housingBorder = Color(0xFF1F2B3D),
+            topHalfSurface = Color(0xFF101624),
+            bottomHalfSurface = Color(0xFF0A0F1A),
+            tileBorder = Color(0xFF26354C),
+            creaseLine = Color(0xFF04060A),
+            hingeNotch = Color(0xFF38BDF8),
+            digitInk = Color(0xFFF8FAFC),
+            subLabelInk = Color(0xFF94A3B8),
+            accentColor = Color(0xFF38BDF8),
         ),
     ),
     TWILIGHT_SANCTUARY_ANALOG(
         id = "twilight_sanctuary_analog",
         label = "Sanctuary Analog",
-        subtitle = "Soft warm ivory analog chronometer dial & coral Begin Flow pill",
+        subtitle = "Ivory enamel chronometer, Roman numerals & sweeping terracotta blade",
         pairedThemeLabel = "Claude Editorial",
         palette = ClockThemePalette(
-            housingBackground = Color(0xFF141110),
-            housingBorder = Color(0xFF3A2D26),
-            topHalfSurface = Color(0xFFF3ECE6),
-            bottomHalfSurface = Color(0xFFEAE1DA),
-            tileBorder = Color(0xFF4A3A32),
-            creaseLine = Color(0xFF120F0E),
-            hingeNotch = Color(0xFF6B5347),
+            housingBackground = Color(0xFF14100E),
+            housingBorder = Color(0xFF3E2E26),
+            topHalfSurface = Color(0xFFF5EFEB),
+            bottomHalfSurface = Color(0xFFEAE0D7),
+            tileBorder = Color(0xFF533F34),
+            creaseLine = Color(0xFF120E0C),
+            hingeNotch = Color(0xFF8C6B57),
             digitInk = Color(0xFFF8F2EA),
             subLabelInk = Color(0xFFCBBBA9),
             accentColor = Color(0xFFE8643B),
@@ -110,20 +110,38 @@ enum class ClockThemeId(
     ),
     WARM_CORAL_RING(
         id = "warm_coral_ring",
-        label = "Coral Focus Ring",
-        subtitle = "Warm cream studio dial, radiant coral ring & scalloped dock",
+        label = "Kinetic Bauhaus",
+        subtitle = "Warm studio ceramic bezel, 24 orbital pips & recessed dark CRT",
         pairedThemeLabel = "Paper Light",
         palette = ClockThemePalette(
-            housingBackground = Color(0xFFFAF6F1),
-            housingBorder = Color(0xFFE4D8CA),
-            topHalfSurface = Color(0xFF231F20),
-            bottomHalfSurface = Color(0xFF1A1718),
-            tileBorder = Color(0xFFE4D8CA),
-            creaseLine = Color(0xFFE8643B),
-            hingeNotch = Color(0xFFD6532D),
+            housingBackground = Color(0xFFF7F0E8),
+            housingBorder = Color(0xFFE4D5C5),
+            topHalfSurface = Color(0xFF1E1C1A),
+            bottomHalfSurface = Color(0xFF161413),
+            tileBorder = Color(0xFFE2D3C2),
+            creaseLine = Color(0xFFFF5A1F),
+            hingeNotch = Color(0xFFD94A17),
             digitInk = Color(0xFFFFFFFF),
-            subLabelInk = Color(0xFF7B6F66),
-            accentColor = Color(0xFFE8643B),
+            subLabelInk = Color(0xFF7B6B5F),
+            accentColor = Color(0xFFFF5A1F),
+        ),
+    ),
+    QUANT_SYNAPSE_LENS(
+        id = "quant_synapse_lens",
+        label = "Quant Synapse V4",
+        subtitle = "Machined titanium cybernetic lens, cyan-orange arc & quantum void",
+        pairedThemeLabel = "Nebula",
+        palette = ClockThemePalette(
+            housingBackground = Color(0xFF060812),
+            housingBorder = Color(0xFF222D48),
+            topHalfSurface = Color(0xFF111626),
+            bottomHalfSurface = Color(0xFF0A0E1B),
+            tileBorder = Color(0xFF2B3A5C),
+            creaseLine = Color(0xFF04060D),
+            hingeNotch = Color(0xFF38BDF8),
+            digitInk = Color(0xFFF8FAFC),
+            subLabelInk = Color(0xFF93A4C3),
+            accentColor = Color(0xFFFF7A00),
         ),
     ),
     CLASSIC_SPLIT_FLIP(
@@ -148,7 +166,7 @@ enum class ClockThemeId(
         id = "amoled_zen_halo",
         label = "AMOLED Zen Halo",
         subtitle = "Pure dark dot-grid canvas & luminous segmented rose-violet halo",
-        pairedThemeLabel = "Nebula",
+        pairedThemeLabel = "Minimalist",
         palette = ClockThemePalette(
             housingBackground = Color(0xFF040308),
             housingBorder = Color(0xFF281D3D),
@@ -166,7 +184,7 @@ enum class ClockThemeId(
         id = "hardware_radio_u2",
         label = "Radio Tube U2",
         subtitle = "Matte MINICOMP U2 hardware chassis, amber VU needle & rotary dials",
-        pairedThemeLabel = "Home Signature",
+        pairedThemeLabel = "Studio Hardware",
         palette = ClockThemePalette(
             housingBackground = Color(0xFFDADDE1),
             housingBorder = Color(0xFFB5BAC2),
@@ -187,9 +205,39 @@ enum class ClockThemeId(
             AppThemeId.CLAUDE_EDITORIAL -> TWILIGHT_SANCTUARY_ANALOG
             AppThemeId.PAPER_LIGHT -> WARM_CORAL_RING
             AppThemeId.SLATE -> CLASSIC_SPLIT_FLIP
-            AppThemeId.NEBULA -> AMOLED_ZEN_HALO
+            AppThemeId.NEBULA -> QUANT_SYNAPSE_LENS
         }
     }
+}
+
+enum class SoundscapeNoiseProfile(
+    val label: String,
+    val shortLabel: String,
+    val subtitle: String,
+    val frequencyTag: String,
+    val accentHex: Long,
+) {
+    WHITE(
+        label = "Studio White Noise",
+        shortLabel = "White",
+        subtitle = "Crisp uniform mask for noisy rooms",
+        frequencyTag = "FLAT 20Hz–20kHz",
+        accentHex = 0xFF38BDF8L,
+    ),
+    PINK(
+        label = "Warm Pink Noise",
+        shortLabel = "Pink",
+        subtitle = "Balanced rainfall-like curve for reading",
+        frequencyTag = "1/f WARM SPECTRUM",
+        accentHex = 0xFFE8799BL,
+    ),
+    BROWN(
+        label = "Deep Brown Noise",
+        shortLabel = "Brown",
+        subtitle = "Low-frequency rumble for deep problem solving",
+        frequencyTag = "1/f² DEEP CORE",
+        accentHex = 0xFFFF7A00L,
+    ),
 }
 
 enum class MotionIntensity(
@@ -227,7 +275,7 @@ enum class SettingsCategoryRoute(
     val subtitle: String,
 ) {
     APPEARANCE("Appearance", "5 XML workspace themes, 3D depth, accents & motion"),
-    CLOCK_THEME("Clock Theme", "All 6 live clock instruments & auto theme-pairing"),
+    CLOCK_THEME("Clock Theme", "All 7 live clock instruments & auto theme-pairing"),
     LAYOUT_BEHAVIOUR("Layout Behaviour", "16:9 landscape rail, 9:16 floating pill dock & density"),
     STUDY_TIMER("Study & Timer", "Focus/break defaults, auto-log & subject indicators"),
     PLANNER_RAG("Planner & RAG", "AI Daily Planner governance, edit cap & simulated RAGs"),
