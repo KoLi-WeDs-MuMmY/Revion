@@ -71,6 +71,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -158,7 +159,7 @@ fun HardwareRadioU2ClockInstrument(
 
     val metrics = rememberScreenLayoutMetrics()
 
-    // Centered outer container with proportional hardware framing in portrait & landscape
+    // Centered outer container: compactMode caps portrait console at ~58% width (300dp phone floor)
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
@@ -166,17 +167,32 @@ fun HardwareRadioU2ClockInstrument(
         contentAlignment = Alignment.Center,
     ) {
         val isPortraitLayout = !metrics.isLandscape16By9 || maxWidth < 380.dp
+        val compactConsoleWidth: Dp? = if (compactMode && isPortraitLayout) {
+            (maxWidth * 0.58f)
+                .coerceAtLeast(minOf(300.dp, maxWidth))
+                .coerceAtMost(380.dp)
+        } else {
+            null
+        }
+        val compactRefW: Dp = compactConsoleWidth ?: 340.dp
 
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(
-                    max = if (isPortraitLayout) {
-                        400.dp
+                .let { base ->
+                    if (compactConsoleWidth != null) {
+                        base.width(compactConsoleWidth)
                     } else {
-                        if (compactMode) 520.dp else 560.dp
-                    },
-                )
+                        base
+                            .fillMaxWidth()
+                            .widthIn(
+                                max = if (isPortraitLayout) {
+                                    400.dp
+                                } else {
+                                    if (compactMode) 520.dp else 560.dp
+                                },
+                            )
+                    }
+                }
                 .padding(
                     top = 18.dp,
                     start = if (isPortraitLayout) 6.dp else 0.dp,
@@ -379,7 +395,28 @@ fun HardwareRadioU2ClockInstrument(
                     verticalArrangement = Arrangement.spacedBy(if (compactMode) 12.dp else 15.dp),
                 ) {
                     if (isPortraitLayout) {
-                        // ── 9:16 PORTRAIT PROPORTIONAL STACK: ~85% CRT, ~40% speaker, natural keys, bottom-left dials ──
+                        // ── 9:16 PORTRAIT PROPORTIONAL STACK: ~85% CRT, ~40% speaker, console-scaled keys & bottom-left dials ──
+                        val compactCrtHeight: Dp? = if (compactMode) {
+                            (compactRefW * 0.54f).coerceIn(162.dp, 190.dp)
+                        } else {
+                            null
+                        }
+                        val compactSpeakerGrilleSize: Dp? = if (compactMode) {
+                            (compactRefW * 0.225f).coerceIn(66.dp, 78.dp)
+                        } else {
+                            null
+                        }
+                        val compactKeyWidth: Dp? = if (compactMode) {
+                            (compactRefW * 0.195f).coerceIn(54.dp, 66.dp)
+                        } else {
+                            null
+                        }
+                        val compactDialFrame: Dp? = if (compactMode) {
+                            (compactRefW * 0.22f).coerceIn(66.dp, 76.dp)
+                        } else {
+                            null
+                        }
+
                         Box(
                             modifier = Modifier.fillMaxWidth(),
                             contentAlignment = Alignment.Center,
@@ -390,6 +427,7 @@ fun HardwareRadioU2ClockInstrument(
                                 tagLabel = tagLabel,
                                 targetNeedleAngle = targetNeedleAngle,
                                 compactMode = compactMode,
+                                crtHeightOverride = compactCrtHeight,
                                 modifier = Modifier.fillMaxWidth(0.85f),
                             )
                         }
@@ -402,11 +440,12 @@ fun HardwareRadioU2ClockInstrument(
                                 mode = tick.mode,
                                 compactMode = compactMode,
                                 centeredGrille = true,
+                                grilleSizeOverride = compactSpeakerGrilleSize,
                                 onToggleMode = onToggleMode,
                                 onTapSpeakerSettings = onOpenQuickSettings,
                                 modifier = Modifier
                                     .fillMaxWidth(0.40f)
-                                    .widthIn(min = 128.dp),
+                                    .widthIn(min = if (compactMode) 118.dp else 128.dp),
                             )
                         }
 
@@ -421,7 +460,8 @@ fun HardwareRadioU2ClockInstrument(
                                 isPaused = tick.isPaused,
                                 compactMode = compactMode,
                                 stretchKeys = false,
-                                keySpacing = 10.dp,
+                                keySpacing = if (compactMode) 8.dp else 10.dp,
+                                naturalKeyWidthOverride = compactKeyWidth,
                                 onOpenTagPicker = onOpenTagPicker,
                                 onToggleFocusLock = onToggleFocusLock,
                                 onPrimaryAction = onPrimaryAction,
@@ -446,6 +486,7 @@ fun HardwareRadioU2ClockInstrument(
                                     targetAngleDegrees = compressAngleTarget,
                                     isGlowingOrange = false,
                                     compactMode = compactMode,
+                                    frameSizeOverride = compactDialFrame,
                                     testTag = "minicomp_dial_compress",
                                     contentDesc = "Compress focus duration dial, currently ${tick.focusDurationMinutes} minutes",
                                     onTapStep = { onRotateCompressDial?.invoke(null) },
@@ -461,6 +502,7 @@ fun HardwareRadioU2ClockInstrument(
                                     targetAngleDegrees = makeUpAngleTarget,
                                     isGlowingOrange = true,
                                     compactMode = compactMode,
+                                    frameSizeOverride = compactDialFrame,
                                     testTag = "minicomp_dial_makeup",
                                     contentDesc = "Make-up break duration dial, currently ${tick.breakDurationMinutes} minutes",
                                     onTapStep = { onRotateMakeUpDial?.invoke() },
@@ -583,13 +625,14 @@ private fun MinicompKeysRow(
     isPaused: Boolean,
     compactMode: Boolean,
     stretchKeys: Boolean,
-    keySpacing: androidx.compose.ui.unit.Dp,
+    keySpacing: Dp,
     onOpenTagPicker: (() -> Unit)?,
     onToggleFocusLock: (() -> Unit)?,
     onPrimaryAction: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    naturalKeyWidthOverride: Dp? = null,
 ) {
-    val naturalKeyWidth = if (compactMode) 64.dp else 72.dp
+    val naturalKeyWidth = naturalKeyWidthOverride ?: if (compactMode) 64.dp else 72.dp
     Row(
         modifier = if (stretchKeys) modifier.fillMaxWidth() else modifier,
         horizontalArrangement = Arrangement.spacedBy(keySpacing),
@@ -760,7 +803,7 @@ private fun MinicompBrandFooter(
 private fun MinicompStatusLedLeaf(
     isRunning: Boolean,
     isPaused: Boolean,
-    size: androidx.compose.ui.unit.Dp,
+    size: Dp,
 ) {
     val ledAlpha = if (isRunning) {
         val pulseTransition = rememberInfiniteTransition(label = "minicompLedPulse")
@@ -798,6 +841,7 @@ private fun MinicompCrtVuScreen(
     targetNeedleAngle: Float,
     compactMode: Boolean,
     modifier: Modifier = Modifier,
+    crtHeightOverride: Dp? = null,
 ) {
     val screenShape = RoundedCornerShape(16.dp)
     val cleanTag = remember(tagLabel) {
@@ -806,7 +850,7 @@ private fun MinicompCrtVuScreen(
 
     Box(
         modifier = modifier
-            .height(if (compactMode) 198.dp else 232.dp)
+            .height(crtHeightOverride ?: if (compactMode) 198.dp else 232.dp)
             .clip(screenShape)
             .background(Color(0xFF0E0704))
             .border(1.8.dp, Color(0xFF1A1614), screenShape),
@@ -1209,9 +1253,10 @@ private fun MinicompSpeakerPlate(
     onToggleMode: (() -> Unit)?,
     onTapSpeakerSettings: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    grilleSizeOverride: Dp? = null,
 ) {
     val plateShape = RoundedCornerShape(16.dp)
-    val grilleSize = when {
+    val grilleSize = grilleSizeOverride ?: when {
         centeredGrille && compactMode -> 78.dp
         centeredGrille -> 86.dp
         compactMode -> 76.dp
@@ -1613,9 +1658,10 @@ private fun MinicompRotaryPotentiometer(
     onTapStep: () -> Unit,
     onDragDeltaMinutes: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    frameSizeOverride: Dp? = null,
 ) {
-    val frameSize = if (compactMode) 68.dp else 78.dp
-    val knobSize = if (compactMode) 44.dp else 52.dp
+    val frameSize = frameSizeOverride ?: if (compactMode) 72.dp else 78.dp
+    val knobSize = frameSize * (if (compactMode) 0.62f else 0.66f)
     var dragAccum by remember { mutableFloatStateOf(0f) }
 
     // Leaf-isolated spring rotation so twisting a dial only updates this composable
@@ -1654,7 +1700,7 @@ private fun MinicompRotaryPotentiometer(
                 .drawWithCache {
                     val cx = size.width / 2f
                     val cy = size.height / 2f
-                    val ringR = (knobSize.toPx() * 0.5f) + 6.dp.toPx()
+                    val ringR = (knobSize.toPx() * 0.5f) + 5.5.dp.toPx()
                     val majorDotR = 1.6.dp.toPx()
                     val minorDotR = 1.05.dp.toPx()
                     val dotAngles = floatArrayOf(
@@ -1688,7 +1734,7 @@ private fun MinicompRotaryPotentiometer(
                         )
                         dots.forEach { (dx, dy, dr) ->
                             drawCircle(
-                                color = if (dr == majorDotR) Color(0xFF5A6270) else Color(0xFF9CA3AF),
+                                color = if (dr == majorDotR) Color(0xFF4B5563) else Color(0xFF8A94A3),
                                 radius = dr,
                                 center = Offset(dx, dy),
                             )
@@ -1697,40 +1743,42 @@ private fun MinicompRotaryPotentiometer(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            // Silkscreen Calibration Markings Around Circumference
+            // Silkscreen Calibration Markings Around Circumference (boosted size & dark slate contrast)
+            val scaleFontSize = if (compactMode) 8.sp else 7.5.sp
+            val scaleColor = Color(0xFF374151)
             Text(
                 text = topMark,
                 style = TextStyle(
                     fontFamily = JetBrainsMonoFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 6.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = scaleFontSize,
                 ),
-                color = Color(0xFF6B7280),
+                color = scaleColor,
                 modifier = Modifier.align(Alignment.TopCenter),
             )
             Text(
                 text = leftMark,
                 style = TextStyle(
                     fontFamily = JetBrainsMonoFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 6.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = scaleFontSize,
                 ),
-                color = Color(0xFF6B7280),
+                color = scaleColor,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(bottom = 8.dp),
+                    .padding(bottom = 5.dp),
             )
             Text(
                 text = rightMark,
                 style = TextStyle(
                     fontFamily = JetBrainsMonoFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 6.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = scaleFontSize,
                 ),
-                color = Color(0xFF6B7280),
+                color = scaleColor,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(bottom = 8.dp),
+                    .padding(bottom = 5.dp),
             )
 
             // Dark-Rimmed Shadowed Well + Rotating Concave Metallic / Glowing-Orange Knob
@@ -1850,11 +1898,11 @@ private fun MinicompRotaryPotentiometer(
             text = title,
             style = TextStyle(
                 fontFamily = JetBrainsMonoFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 7.5.sp,
-                letterSpacing = 0.9.sp,
+                fontWeight = FontWeight.Bold,
+                fontSize = if (compactMode) 9.sp else 8.5.sp,
+                letterSpacing = 0.85.sp,
             ),
-            color = Color(0xFF5A6270),
+            color = Color(0xFF333A45),
             maxLines = 1,
         )
     }

@@ -293,6 +293,7 @@ fun GrokBotV38FocusCoreInstrument(
                         val cy = size.height / 2f
                         val botCy = cy + activeHover
                         val outerR = size.minDimension * 0.47f
+                        val glowOuterR = size.minDimension * 0.495f
                         val innerR = size.minDimension * 0.40f
                         val botR = size.minDimension * 0.305f
 
@@ -300,15 +301,48 @@ fun GrokBotV38FocusCoreInstrument(
                         drawCircle(
                             brush = Brush.radialGradient(
                                 colors = listOf(
-                                    Color(0xFF38BDF8).copy(alpha = if (tick.isRunning) 0.28f else 0.14f),
-                                    Color(0xFF0EA5E9).copy(alpha = 0.06f),
+                                    Color(0xFF38BDF8).copy(alpha = if (tick.isRunning) 0.28f else 0.16f),
+                                    Color(0xFF0EA5E9).copy(alpha = 0.07f),
                                     Color.Transparent,
                                 ),
                                 center = Offset(cx, botCy),
-                                radius = size.minDimension * 0.52f,
+                                radius = size.minDimension * 0.54f,
                             ),
-                            radius = size.minDimension * 0.52f,
+                            radius = size.minDimension * 0.54f,
                             center = Offset(cx, botCy),
+                        )
+
+                        // Glowing outer concentric ring + subtle soft cyan bloom + 12-o'clock beacon dot
+                        drawCircle(
+                            color = Color(0xFF38BDF8).copy(alpha = 0.14f),
+                            radius = glowOuterR,
+                            center = Offset(cx, cy),
+                            style = Stroke(width = 4.5.dp.toPx()),
+                        )
+                        drawCircle(
+                            color = Color(0xFF38BDF8).copy(alpha = 0.42f),
+                            radius = glowOuterR,
+                            center = Offset(cx, cy),
+                            style = Stroke(width = 1.2.dp.toPx()),
+                        )
+                        val topDotOffset = Offset(cx, cy - glowOuterR)
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    Color(0xCC38BDF8),
+                                    Color(0x4038BDF8),
+                                    Color.Transparent,
+                                ),
+                                center = topDotOffset,
+                                radius = 9.dp.toPx(),
+                            ),
+                            radius = 9.dp.toPx(),
+                            center = topDotOffset,
+                        )
+                        drawCircle(
+                            color = Color(0xFFE0F2FE),
+                            radius = 2.8.dp.toPx(),
+                            center = topDotOffset,
                         )
 
                         // Outer counter-rotating dashed orbital ring
@@ -360,64 +394,53 @@ fun GrokBotV38FocusCoreInstrument(
                             center = pipOffset,
                         )
 
-                        // Metallic 3D spherical Grok helmet chassis
+                        // Metallic 3D spherical Grok core chassis
                         drawCircle(
                             brush = Brush.radialGradient(
-                                colors = listOf(Color(0xFF475569), Color(0xFF1E293B), Color(0xFF0B101B)),
-                                center = Offset(cx - botR * 0.34f, botCy - botR * 0.34f),
-                                radius = botR * 1.45f,
+                                colors = listOf(Color(0xFF283548), Color(0xFF121A26), Color(0xFF070B13)),
+                                center = Offset(cx - botR * 0.25f, botCy - botR * 0.28f),
+                                radius = botR * 1.42f,
                             ),
                             radius = botR,
                             center = Offset(cx, botCy),
                         )
                         drawCircle(
                             brush = Brush.linearGradient(
-                                colors = listOf(Color(0x88E0F2FE), Color(0x1838BDF8), Color(0x660F172A)),
+                                colors = listOf(Color(0x88E0F2FE), Color(0x2838BDF8), Color(0x660F172A)),
                                 start = Offset(cx - botR, botCy - botR),
                                 end = Offset(cx + botR, botCy + botR),
                             ),
                             radius = botR,
                             center = Offset(cx, botCy),
-                            style = Stroke(width = 1.4.dp.toPx()),
+                            style = Stroke(width = 1.6.dp.toPx()),
                         )
 
-                        // Recessed obsidian glass visor
-                        val visorW = botR * 1.34f
-                        val visorH = botR * 0.70f
-                        drawRoundRect(
-                            color = Color(0xFF04060A),
-                            topLeft = Offset(cx - visorW / 2f, botCy - visorH / 2f),
-                            size = Size(visorW, visorH),
-                            cornerRadius = CornerRadius(visorH * 0.48f, visorH * 0.48f),
-                        )
-                        drawRoundRect(
-                            color = Color(0x3338BDF8),
-                            topLeft = Offset(cx - visorW / 2f, botCy - visorH / 2f),
-                            size = Size(visorW, visorH),
-                            cornerRadius = CornerRadius(visorH * 0.48f, visorH * 0.48f),
-                            style = Stroke(width = 1.dp.toPx()),
-                        )
-
-                        // Twin vertical glowing cyan pill eyes
+                        // Two large luminous vertical cyan-white pill pause marks
                         val eyeCore = when {
                             tick.pomodoroPhase == PomodoroPhase.BREAK -> Color(0xFF34D399)
                             tick.isPaused -> Color(0xFFFBBF24)
                             else -> Color(0xFF38BDF8)
                         }
-                        val eyeW = botR * 0.21f
-                        val eyeH = (botR * 0.36f * eyeScaleY).coerceAtLeast(2.6.dp.toPx())
-                        val eyeDx = botR * 0.28f
+                        val eyeW = botR * 0.28f
+                        val eyeH = (botR * 0.56f * eyeScaleY).coerceAtLeast(3.dp.toPx())
+                        val eyeDx = botR * 0.23f
                         listOf(-eyeDx, eyeDx).forEach { dx ->
-                            // Soft cyan glow behind each eye
+                            // Wide soft outer aura around each pill pause mark
                             drawRoundRect(
-                                color = eyeCore.copy(alpha = 0.32f),
-                                topLeft = Offset(cx + dx - eyeW * 0.85f, botCy - eyeH * 0.72f),
-                                size = Size(eyeW * 1.7f, eyeH * 1.44f),
-                                cornerRadius = CornerRadius(eyeW, eyeW),
+                                color = eyeCore.copy(alpha = 0.18f),
+                                topLeft = Offset(cx + dx - eyeW * 1.15f, botCy - eyeH * 0.78f),
+                                size = Size(eyeW * 2.3f, eyeH * 1.56f),
+                                cornerRadius = CornerRadius(eyeW * 1.15f, eyeW * 1.15f),
+                            )
+                            drawRoundRect(
+                                color = eyeCore.copy(alpha = 0.42f),
+                                topLeft = Offset(cx + dx - eyeW * 0.78f, botCy - eyeH * 0.62f),
+                                size = Size(eyeW * 1.56f, eyeH * 1.24f),
+                                cornerRadius = CornerRadius(eyeW * 0.78f, eyeW * 0.78f),
                             )
                             drawRoundRect(
                                 brush = Brush.verticalGradient(
-                                    colors = listOf(Color.White, Color(0xFFBAE6FD), eyeCore),
+                                    colors = listOf(Color(0xFFFFFFFF), Color(0xFFBAE6FD), eyeCore),
                                 ),
                                 topLeft = Offset(cx + dx - eyeW / 2f, botCy - eyeH / 2f),
                                 size = Size(eyeW, eyeH),
