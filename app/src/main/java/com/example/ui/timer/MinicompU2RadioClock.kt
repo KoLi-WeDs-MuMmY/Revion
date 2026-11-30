@@ -17,12 +17,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,9 +41,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,6 +61,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -155,15 +158,32 @@ fun HardwareRadioU2ClockInstrument(
 
     val metrics = rememberScreenLayoutMetrics()
 
-    // Outer container leaving breathing space for top-right cable stem & right-edge knurled jog-wheel
+    // Centered outer container with proportional hardware framing in portrait & landscape
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .widthIn(max = if (compactMode) 520.dp else 560.dp)
-            .padding(top = 18.dp, end = 10.dp, bottom = 6.dp)
             .testTag("clock_theme_hardware_radio_u2"),
+        contentAlignment = Alignment.Center,
     ) {
         val isPortraitLayout = !metrics.isLandscape16By9 || maxWidth < 380.dp
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(
+                    max = if (isPortraitLayout) {
+                        400.dp
+                    } else {
+                        if (compactMode) 520.dp else 560.dp
+                    },
+                )
+                .padding(
+                    top = 18.dp,
+                    start = if (isPortraitLayout) 6.dp else 0.dp,
+                    end = 12.dp,
+                    bottom = 10.dp,
+                ),
+        ) {
 
         // 1. Top-Right Protruding Audio/Power Cable with Metallic Gold/Orange Collar
         Column(
@@ -288,19 +308,19 @@ fun HardwareRadioU2ClockInstrument(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 5.dp),
+                .padding(bottom = 6.dp),
         ) {
-            // Soft cast ground shadow + extruded lower aluminum thickness wall
+            // Soft cast ground shadow + visible extruded lower aluminum thickness wall
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .offset(y = 5.dp)
+                    .offset(y = 6.dp)
                     .cssDropShadow(
                         shape = chassisShape,
                         bloomColor = Color.Transparent,
-                        contactColor = Color(0x72000000),
-                        contactBlur = 18.dp,
-                        contactOffsetY = 7.dp,
+                        contactColor = Color(0x8A000000),
+                        contactBlur = 22.dp,
+                        contactOffsetY = 9.dp,
                         contactSpread = (-1).dp,
                     )
                     .clip(chassisShape)
@@ -308,8 +328,8 @@ fun HardwareRadioU2ClockInstrument(
                         val thicknessBrush = Brush.verticalGradient(
                             colors = listOf(
                                 Color(0xFFB4BCC8),
-                                Color(0xFF9EA7B5),
-                                Color(0xFF8B95A3),
+                                Color(0xFF97A1B0),
+                                Color(0xFF7E8896),
                             ),
                         )
                         onDrawBehind {
@@ -336,9 +356,9 @@ fun HardwareRadioU2ClockInstrument(
                         val bevelStroke = Stroke(width = 1.dp.toPx())
                         val bevelBrush = Brush.verticalGradient(
                             listOf(
-                                Color(0xCCFFFFFF),
+                                Color(0xD6FFFFFF),
                                 Color(0x28FFFFFF),
-                                Color(0x24000000),
+                                Color(0x36000000),
                             ),
                         )
                         onDrawBehind {
@@ -356,39 +376,107 @@ fun HardwareRadioU2ClockInstrument(
                             top = if (compactMode) 14.dp else 18.dp,
                             bottom = if (compactMode) 15.dp else 19.dp,
                         ),
-                    verticalArrangement = Arrangement.spacedBy(if (compactMode) 13.dp else 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (compactMode) 12.dp else 15.dp),
                 ) {
                     if (isPortraitLayout) {
-                        // ── 9:16 PORTRAIT STACK: CRT full width -> Speaker centered above 3-key row -> Dials & brand ──
-                        MinicompCrtVuScreen(
-                            tick = tick,
-                            formattedTime = formattedTime,
-                            tagLabel = tagLabel,
-                            targetNeedleAngle = targetNeedleAngle,
-                            compactMode = compactMode,
+                        // ── 9:16 PORTRAIT PROPORTIONAL STACK: ~85% CRT, ~40% speaker, natural keys, bottom-left dials ──
+                        Box(
                             modifier = Modifier.fillMaxWidth(),
-                        )
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            MinicompCrtVuScreen(
+                                tick = tick,
+                                formattedTime = formattedTime,
+                                tagLabel = tagLabel,
+                                targetNeedleAngle = targetNeedleAngle,
+                                compactMode = compactMode,
+                                modifier = Modifier.fillMaxWidth(0.85f),
+                            )
+                        }
 
-                        MinicompSpeakerPlate(
-                            mode = tick.mode,
-                            compactMode = compactMode,
-                            centeredGrille = true,
-                            onToggleMode = onToggleMode,
-                            onTapSpeakerSettings = onOpenQuickSettings,
+                        Box(
                             modifier = Modifier.fillMaxWidth(),
-                        )
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            MinicompSpeakerPlate(
+                                mode = tick.mode,
+                                compactMode = compactMode,
+                                centeredGrille = true,
+                                onToggleMode = onToggleMode,
+                                onTapSpeakerSettings = onOpenQuickSettings,
+                                modifier = Modifier
+                                    .fillMaxWidth(0.40f)
+                                    .widthIn(min = 128.dp),
+                            )
+                        }
 
-                        MinicompKeysRow(
-                            isTagActive = isTagActive,
-                            focusLockArmed = focusLockArmed,
-                            isRunning = tick.isRunning,
-                            isPaused = tick.isPaused,
-                            compactMode = compactMode,
-                            keySpacing = 8.dp,
-                            onOpenTagPicker = onOpenTagPicker,
-                            onToggleFocusLock = onToggleFocusLock,
-                            onPrimaryAction = onPrimaryAction,
-                        )
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            MinicompKeysRow(
+                                isTagActive = isTagActive,
+                                focusLockArmed = focusLockArmed,
+                                isRunning = tick.isRunning,
+                                isPaused = tick.isPaused,
+                                compactMode = compactMode,
+                                stretchKeys = false,
+                                keySpacing = 10.dp,
+                                onOpenTagPicker = onOpenTagPicker,
+                                onToggleFocusLock = onToggleFocusLock,
+                                onPrimaryAction = onPrimaryAction,
+                            )
+                        }
+
+                        // Lower Deck (Portrait): Natural dials grouped at bottom-left, brand on bottom-right
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.Bottom,
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(if (compactMode) 8.dp else 12.dp),
+                                verticalAlignment = Alignment.Bottom,
+                            ) {
+                                MinicompRotaryPotentiometer(
+                                    title = "COMPRESS",
+                                    topMark = "24",
+                                    leftMark = "0",
+                                    rightMark = "44",
+                                    centerSymbol = "θ",
+                                    targetAngleDegrees = compressAngleTarget,
+                                    isGlowingOrange = false,
+                                    compactMode = compactMode,
+                                    testTag = "minicomp_dial_compress",
+                                    contentDesc = "Compress focus duration dial, currently ${tick.focusDurationMinutes} minutes",
+                                    onTapStep = { onRotateCompressDial?.invoke(null) },
+                                    onDragDeltaMinutes = { delta -> onRotateCompressDial?.invoke(delta) },
+                                )
+
+                                MinicompRotaryPotentiometer(
+                                    title = "MAKE-UP",
+                                    topMark = "12",
+                                    leftMark = "-12",
+                                    rightMark = "88",
+                                    centerSymbol = "dB",
+                                    targetAngleDegrees = makeUpAngleTarget,
+                                    isGlowingOrange = true,
+                                    compactMode = compactMode,
+                                    testTag = "minicomp_dial_makeup",
+                                    contentDesc = "Make-up break duration dial, currently ${tick.breakDurationMinutes} minutes",
+                                    onTapStep = { onRotateMakeUpDial?.invoke() },
+                                    onDragDeltaMinutes = { _ -> onRotateMakeUpDial?.invoke() },
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.weight(1f))
+
+                            MinicompBrandFooter(
+                                isRunning = tick.isRunning,
+                                isPaused = tick.isPaused,
+                                compactMode = compactMode,
+                                onOpenQuickSettings = onOpenQuickSettings,
+                            )
+                        }
                     } else {
                         // ── 16:9 LANDSCAPE SIDE-BY-SIDE: 57% Recessed CRT | 43% Speaker Sub-Plate & 3 Mechanical Keys ──
                         Row(
@@ -424,6 +512,7 @@ fun HardwareRadioU2ClockInstrument(
                                     isRunning = tick.isRunning,
                                     isPaused = tick.isPaused,
                                     compactMode = compactMode,
+                                    stretchKeys = true,
                                     keySpacing = 5.dp,
                                     onOpenTagPicker = onOpenTagPicker,
                                     onToggleFocusLock = onToggleFocusLock,
@@ -431,56 +520,57 @@ fun HardwareRadioU2ClockInstrument(
                                 )
                             }
                         }
-                    }
 
-                    // ── LOWER DECK (Shared): COMPRESS Dial | MAKE-UP Dial | Debossed MINICOMP U2 Branding ──
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Bottom,
-                    ) {
-                        MinicompRotaryPotentiometer(
-                            title = "COMPRESS",
-                            topMark = "24",
-                            leftMark = "0",
-                            rightMark = "44",
-                            centerSymbol = "θ",
-                            targetAngleDegrees = compressAngleTarget,
-                            isGlowingOrange = false,
-                            compactMode = compactMode,
-                            testTag = "minicomp_dial_compress",
-                            contentDesc = "Compress focus duration dial, currently ${tick.focusDurationMinutes} minutes",
-                            onTapStep = { onRotateCompressDial?.invoke(null) },
-                            onDragDeltaMinutes = { delta -> onRotateCompressDial?.invoke(delta) },
-                            modifier = Modifier.weight(1f),
-                        )
+                        // ── LOWER DECK (Landscape): COMPRESS Dial | MAKE-UP Dial | Debossed MINICOMP U2 Branding ──
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Bottom,
+                        ) {
+                            MinicompRotaryPotentiometer(
+                                title = "COMPRESS",
+                                topMark = "24",
+                                leftMark = "0",
+                                rightMark = "44",
+                                centerSymbol = "θ",
+                                targetAngleDegrees = compressAngleTarget,
+                                isGlowingOrange = false,
+                                compactMode = compactMode,
+                                testTag = "minicomp_dial_compress",
+                                contentDesc = "Compress focus duration dial, currently ${tick.focusDurationMinutes} minutes",
+                                onTapStep = { onRotateCompressDial?.invoke(null) },
+                                onDragDeltaMinutes = { delta -> onRotateCompressDial?.invoke(delta) },
+                                modifier = Modifier.weight(1f),
+                            )
 
-                        MinicompRotaryPotentiometer(
-                            title = "MAKE-UP",
-                            topMark = "12",
-                            leftMark = "-12",
-                            rightMark = "88",
-                            centerSymbol = "dB",
-                            targetAngleDegrees = makeUpAngleTarget,
-                            isGlowingOrange = true,
-                            compactMode = compactMode,
-                            testTag = "minicomp_dial_makeup",
-                            contentDesc = "Make-up break duration dial, currently ${tick.breakDurationMinutes} minutes",
-                            onTapStep = { onRotateMakeUpDial?.invoke() },
-                            onDragDeltaMinutes = { _ -> onRotateMakeUpDial?.invoke() },
-                            modifier = Modifier.weight(1f),
-                        )
+                            MinicompRotaryPotentiometer(
+                                title = "MAKE-UP",
+                                topMark = "12",
+                                leftMark = "-12",
+                                rightMark = "88",
+                                centerSymbol = "dB",
+                                targetAngleDegrees = makeUpAngleTarget,
+                                isGlowingOrange = true,
+                                compactMode = compactMode,
+                                testTag = "minicomp_dial_makeup",
+                                contentDesc = "Make-up break duration dial, currently ${tick.breakDurationMinutes} minutes",
+                                onTapStep = { onRotateMakeUpDial?.invoke() },
+                                onDragDeltaMinutes = { _ -> onRotateMakeUpDial?.invoke() },
+                                modifier = Modifier.weight(1f),
+                            )
 
-                        MinicompBrandFooter(
-                            isRunning = tick.isRunning,
-                            isPaused = tick.isPaused,
-                            compactMode = compactMode,
-                            onOpenQuickSettings = onOpenQuickSettings,
-                            modifier = Modifier.weight(1.06f),
-                        )
+                            MinicompBrandFooter(
+                                isRunning = tick.isRunning,
+                                isPaused = tick.isPaused,
+                                compactMode = compactMode,
+                                onOpenQuickSettings = onOpenQuickSettings,
+                                modifier = Modifier.weight(1.06f),
+                            )
+                        }
                     }
                 }
             }
+        }
         }
     }
 }
@@ -492,16 +582,20 @@ private fun MinicompKeysRow(
     isRunning: Boolean,
     isPaused: Boolean,
     compactMode: Boolean,
+    stretchKeys: Boolean,
     keySpacing: androidx.compose.ui.unit.Dp,
     onOpenTagPicker: (() -> Unit)?,
     onToggleFocusLock: (() -> Unit)?,
     onPrimaryAction: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val naturalKeyWidth = if (compactMode) 64.dp else 72.dp
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = if (stretchKeys) modifier.fillMaxWidth() else modifier,
         horizontalArrangement = Arrangement.spacedBy(keySpacing),
     ) {
+        val keyModifier = if (stretchKeys) Modifier.weight(1f) else Modifier.width(naturalKeyWidth)
+
         MinicompMechanicalKey(
             isOrangePower = false,
             isActiveAccent = false,
@@ -510,7 +604,7 @@ private fun MinicompKeysRow(
             contentDesc = if (isTagActive) "Subject tagged, tap to change" else "Tag subject and lecture",
             testTag = "minicomp_key_in",
             onClick = { onOpenTagPicker?.invoke() },
-            modifier = Modifier.weight(1f),
+            modifier = keyModifier,
         ) {
             Text(
                 text = "IN",
@@ -533,7 +627,7 @@ private fun MinicompKeysRow(
             contentDesc = if (focusLockArmed) "Focus lock armed, tap to disarm" else "Focus lock disarmed, tap to arm",
             testTag = "minicomp_key_lock",
             onClick = { onToggleFocusLock?.invoke() },
-            modifier = Modifier.weight(1f),
+            modifier = keyModifier,
         ) {
             Icon(
                 imageVector = if (focusLockArmed) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
@@ -551,12 +645,16 @@ private fun MinicompKeysRow(
             contentDesc = if (isRunning) "Pause timer" else "Start timer and enter full screen",
             testTag = "radio_watch_play_button",
             onClick = { onPrimaryAction?.invoke() },
-            modifier = Modifier.weight(1f),
+            modifier = keyModifier,
         ) {
             Icon(
                 imageVector = Icons.Rounded.PowerSettingsNew,
                 contentDescription = null,
-                tint = if (isRunning || isPaused) Color(0xFFFFFAF5) else Color(0xFFE7E0D8),
+                tint = when {
+                    isRunning -> Color(0xFFFFFBF7)
+                    isPaused -> Color(0xFFFFEFE2)
+                    else -> Color(0xFFF3ECE4)
+                },
                 modifier = Modifier.size(if (compactMode) 18.dp else 20.dp),
             )
         }
@@ -769,22 +867,22 @@ private fun MinicompCrtVuScreen(
                         end = Offset(w, 0f),
                     )
 
-                    val apexY = h * 0.255f
-                    val arcR = min(h * 0.56f, w * 0.58f)
+                    val apexY = h * 0.215f
+                    val arcR = min(h * 0.66f, w * 0.64f)
                     val pivotX = w * 0.50f
                     val pivotY = apexY + arcR
                     val arcTopLeft = Offset(pivotX - arcR, pivotY - arcR)
                     val arcSize = Size(arcR * 2f, arcR * 2f)
 
-                    val solidStroke = Stroke(width = 1.25.dp.toPx(), cap = StrokeCap.Round)
+                    val solidStroke = Stroke(width = 1.45.dp.toPx(), cap = StrokeCap.Round)
                     val dottedTipStroke = Stroke(
-                        width = 1.1.dp.toPx(),
+                        width = 1.15.dp.toPx(),
                         cap = StrokeCap.Round,
                         pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 3.dp.toPx())),
                     )
-                    val tickStrokePx = 1.1.dp.toPx()
-                    val tickLengthPx = 5.dp.toPx()
-                    val tickAngles = floatArrayOf(-34f, -17f, 0f, 17f, 34f)
+                    val tickStrokePx = 1.2.dp.toPx()
+                    val tickLengthPx = 6.dp.toPx()
+                    val tickAngles = floatArrayOf(-38f, -19f, 0f, 19f, 38f)
                     val tickSegments = tickAngles.map { offsetDeg ->
                         val rad = (-90f + offsetDeg) * PI / 180.0
                         val cosA = cos(rad).toFloat()
@@ -814,8 +912,8 @@ private fun MinicompCrtVuScreen(
                         // Subtle dotted outer fade tips beyond the solid VU arc
                         drawArc(
                             color = Color(0xFF9A3412).copy(alpha = 0.72f),
-                            startAngle = -136f,
-                            sweepAngle = 8f,
+                            startAngle = -140f,
+                            sweepAngle = 7f,
                             useCenter = false,
                             topLeft = arcTopLeft,
                             size = arcSize,
@@ -823,19 +921,19 @@ private fun MinicompCrtVuScreen(
                         )
                         drawArc(
                             color = Color(0xFF9A3412).copy(alpha = 0.72f),
-                            startAngle = -52f,
-                            sweepAngle = 8f,
+                            startAngle = -47f,
+                            sweepAngle = 7f,
                             useCenter = false,
                             topLeft = arcTopLeft,
                             size = arcSize,
                             style = dottedTipStroke,
                         )
 
-                        // Single thin warm-orange VU scale arc cleanly above TUBE
+                        // Enlarged single thin warm-orange VU scale arc cleanly above TUBE
                         drawArc(
-                            color = Color(0xFFEA580C).copy(alpha = 0.90f),
-                            startAngle = -128f,
-                            sweepAngle = 76f,
+                            color = Color(0xFFEA580C).copy(alpha = 0.92f),
+                            startAngle = -132f,
+                            sweepAngle = 84f,
                             useCenter = false,
                             topLeft = arcTopLeft,
                             size = arcSize,
@@ -867,11 +965,11 @@ private fun MinicompCrtVuScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 10.dp, vertical = 9.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             // Top Status Row + Calibrated dB Scale
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -923,13 +1021,13 @@ private fun MinicompCrtVuScreen(
                 }
             }
 
-            // Central Tube Header + Crisp Phosphor Timecode (cleared cleanly below VU arc & needle)
+            // Central Tube Header + Enlarged Phosphor Timecode tucked tightly below VU arc
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = if (compactMode) 36.dp else 44.dp),
+                    .padding(top = if (compactMode) 18.dp else 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(1.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
                     text = "TUBE",
@@ -947,7 +1045,7 @@ private fun MinicompCrtVuScreen(
                     style = TextStyle(
                         fontFamily = JetBrainsMonoFamily,
                         fontWeight = FontWeight.Black,
-                        fontSize = if (compactMode) 11.sp else 12.5.sp,
+                        fontSize = if (compactMode) 12.sp else 13.5.sp,
                         letterSpacing = 1.4.sp,
                     ),
                     color = Color(0xFFFF6A1A),
@@ -971,16 +1069,16 @@ private fun MinicompCrtVuScreen(
                 Text(
                     text = formattedTime,
                     style = DisplayTimecodeStyle(
-                        fontSize = if (compactMode) 22.sp else 27.sp,
+                        fontSize = if (compactMode) 28.sp else 32.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 1.2.sp,
+                        letterSpacing = 1.1.sp,
                         glowColor = Color(0xA6FF6A1A),
-                        glowBlurRadiusPx = if (compactMode) 12f else 16f,
+                        glowBlurRadiusPx = if (compactMode) 14f else 18f,
                     ),
                     color = Color(0xFFFFEBD0),
                     maxLines = 1,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 2.dp),
+                    modifier = Modifier.padding(top = 1.dp),
                 )
             }
 
@@ -1069,34 +1167,34 @@ private fun MinicompCrtNeedleLeaf(
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-        val apexY = h * 0.255f
-        val arcR = min(h * 0.56f, w * 0.58f)
+        val apexY = h * 0.215f
+        val arcR = min(h * 0.66f, w * 0.64f)
         val pivotX = w * 0.50f
         val pivotY = apexY + arcR
-        val clampedAngle = animatedAngle.coerceIn(-38f, 38f)
-        val needleInnerR = arcR * 0.78f
-        val needleOuterR = arcR * 1.07f
+        val clampedAngle = animatedAngle.coerceIn(-42f, 42f)
+        val needleInnerR = arcR * 0.70f
+        val needleOuterR = arcR * 1.09f
 
         rotate(degrees = clampedAngle, pivot = Offset(pivotX, pivotY)) {
             drawLine(
-                color = Color(0xFFFF5A1F).copy(alpha = 0.28f * glowAlpha),
+                color = Color(0xFFFF5A1F).copy(alpha = 0.30f * glowAlpha),
                 start = Offset(pivotX, pivotY - needleInnerR),
                 end = Offset(pivotX, pivotY - needleOuterR),
-                strokeWidth = 3.2.dp.toPx(),
+                strokeWidth = 3.6.dp.toPx(),
                 cap = StrokeCap.Round,
             )
             drawLine(
                 color = Color(0xFFFF4D1A),
                 start = Offset(pivotX, pivotY - needleInnerR),
                 end = Offset(pivotX, pivotY - needleOuterR),
-                strokeWidth = 1.4.dp.toPx(),
+                strokeWidth = 1.55.dp.toPx(),
                 cap = StrokeCap.Round,
             )
             drawLine(
                 color = Color(0xFFFFC794),
                 start = Offset(pivotX, pivotY - (needleInnerR + 2.dp.toPx())),
                 end = Offset(pivotX, pivotY - needleOuterR),
-                strokeWidth = 0.55.dp.toPx(),
+                strokeWidth = 0.6.dp.toPx(),
                 cap = StrokeCap.Round,
             )
         }
@@ -1114,8 +1212,8 @@ private fun MinicompSpeakerPlate(
 ) {
     val plateShape = RoundedCornerShape(16.dp)
     val grilleSize = when {
-        centeredGrille && compactMode -> 86.dp
-        centeredGrille -> 98.dp
+        centeredGrille && compactMode -> 78.dp
+        centeredGrille -> 86.dp
         compactMode -> 76.dp
         else -> 92.dp
     }
@@ -1141,7 +1239,10 @@ private fun MinicompSpeakerPlate(
                     drawRect(color = Color(0xB8FFFFFF), style = borderStroke)
                 }
             }
-            .padding(horizontal = 10.dp, vertical = if (centeredGrille) 10.dp else 8.dp),
+            .padding(
+                horizontal = if (centeredGrille) 8.dp else 10.dp,
+                vertical = if (centeredGrille) 8.dp else 8.dp,
+            ),
     ) {
         // Top-right dark metallic • MIX button (toggles Pomodoro <-> Stopwatch)
         Box(
@@ -1317,20 +1418,23 @@ private fun MinicompMechanicalKey(
     content: @Composable () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
+    var isPressed by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) {
+        onDispose { isPressed = false }
+    }
     val pressOffset by animateDpAsState(
-        targetValue = if (pressed) 2.5.dp else 0.dp,
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = 700f),
+        targetValue = if (isPressed) 2.5.dp else 0.dp,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 750f),
         label = "keyPressOffset",
     )
 
-    // Leaf-isolated power glow: 0f idle (muted amber-grey), 1.3f start flare -> 1.0f running, 0.45f paused
+    // Leaf-isolated power glow: 0f idle (muted amber-grey), 1.28f start flare -> 1.0f running, 0.42f paused
     val powerGlow = remember {
         Animatable(
             when {
                 !isOrangePower -> 0f
                 isRunning -> 1.0f
-                isPaused -> 0.45f
+                isPaused -> 0.42f
                 else -> 0f
             },
         )
@@ -1343,7 +1447,7 @@ private fun MinicompMechanicalKey(
                 powerGlow.animateTo(1.0f, tween(650, easing = FastOutSlowInEasing))
             }
             isPaused -> {
-                powerGlow.animateTo(0.45f, tween(280, easing = FastOutSlowInEasing))
+                powerGlow.animateTo(0.42f, tween(280, easing = FastOutSlowInEasing))
             }
             else -> {
                 powerGlow.animateTo(0.0f, tween(260, easing = FastOutSlowInEasing))
@@ -1353,36 +1457,57 @@ private fun MinicompMechanicalKey(
 
     val keyShape = RoundedCornerShape(12.dp)
     val underRimBrush = when {
-        !isOrangePower -> Brush.verticalGradient(listOf(Color(0xFFA8B1BE), Color(0xFF838D9B)))
-        isRunning -> Brush.verticalGradient(listOf(Color(0xFFB53B04), Color(0xFF7D2400)))
-        isPaused -> Brush.verticalGradient(listOf(Color(0xFF9C4B24), Color(0xFF733519)))
-        else -> Brush.verticalGradient(listOf(Color(0xFF5D5650), Color(0xFF423D38)))
+        !isOrangePower -> Brush.verticalGradient(listOf(Color(0xFF9EA7B6), Color(0xFF6B7484)))
+        isRunning -> Brush.verticalGradient(listOf(Color(0xFFCC5B2B), Color(0xFF8C3512)))
+        isPaused -> Brush.verticalGradient(listOf(Color(0xFFA65732), Color(0xFF70361C)))
+        else -> Brush.verticalGradient(listOf(Color(0xFF5A524B), Color(0xFF39332E)))
     }
 
-    // Outer tactile container ensuring >=48dp touch height and grounded mechanical rim
+    // Outer tactile container ensuring >=48dp touch height, separate visible keycap rim, and guaranteed release
     Box(
         modifier = modifier
-            .height(48.dp)
+            .height(49.dp)
             .semantics { contentDescription = contentDesc }
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val downEvent = awaitPointerEvent(PointerEventPass.Initial)
+                        if (downEvent.changes.any { it.pressed }) {
+                            isPressed = true
+                            try {
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    if (event.changes.none { it.pressed }) break
+                                }
+                            } finally {
+                                isPressed = false
+                            }
+                        }
+                    }
+                }
+            }
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 role = Role.Button,
-                onClick = onClick,
+                onClick = {
+                    isPressed = false
+                    onClick()
+                },
             )
             .testTag(testTag),
         contentAlignment = Alignment.TopCenter,
     ) {
-        // Static cached soft cast shadow behind keycap
+        // Static cached soft cast shadow + visible shadowed bottom thickness wall
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp)
-                .offset(y = 4.dp)
+                .offset(y = 5.dp)
                 .cssDropShadow(
                     shape = keyShape,
                     bloomColor = Color.Transparent,
-                    contactColor = Color(0x47000000),
+                    contactColor = Color(0x52000000),
                     contactBlur = 7.dp,
                     contactOffsetY = 3.dp,
                     contactSpread = (-1).dp,
@@ -1391,7 +1516,7 @@ private fun MinicompMechanicalKey(
                 .background(underRimBrush),
         )
 
-        // Leaf-isolated GPU-alpha orange bloom layer for the Power key (cached shadow paint, zero per-frame BlurMaskFilter alloc)
+        // Leaf-isolated GPU-alpha orange bloom layer for the running/paused Power key
         if (isOrangePower) {
             Box(
                 modifier = Modifier
@@ -1401,7 +1526,7 @@ private fun MinicompMechanicalKey(
                     .graphicsLayer { alpha = (powerGlow.value * 0.85f).coerceIn(0f, 1f) }
                     .cssDropShadow(
                         shape = keyShape,
-                        bloomColor = Color(0xCCFF6200),
+                        bloomColor = Color(0xC8FF6E24),
                         bloomBlur = 14.dp,
                         bloomOffsetY = 2.dp,
                         contactColor = Color.Transparent,
@@ -1419,27 +1544,27 @@ private fun MinicompMechanicalKey(
                 .background(
                     when {
                         !isOrangePower -> Brush.verticalGradient(
-                            listOf(Color(0xFFFFFFFF), Color(0xFFEDF0F5)),
+                            listOf(Color(0xFFFFFFFF), Color(0xFFEAEEF4)),
                         )
                         isRunning -> Brush.radialGradient(
                             colors = listOf(
-                                Color(0xFFFFB273),
-                                Color(0xFFFF6200),
-                                Color(0xFFCC4200),
+                                Color(0xFFFFD4AF),
+                                Color(0xFFF69058),
+                                Color(0xFFD66332),
                             ),
                         )
                         isPaused -> Brush.radialGradient(
                             colors = listOf(
-                                Color(0xFFE89864),
-                                Color(0xFFD4642A),
-                                Color(0xFF9F4319),
+                                Color(0xFFEBA87A),
+                                Color(0xFFCF6E3B),
+                                Color(0xFFA64C23),
                             ),
                         )
                         else -> Brush.verticalGradient(
-                            // Muted amber-grey when stopped (idle)
+                            // Muted amber-grey keycap clearly resting above its shadowed bottom edge
                             colors = listOf(
-                                Color(0xFF81776E),
-                                Color(0xFF665E57),
+                                Color(0xFFA59B92),
+                                Color(0xFF8B8279),
                             ),
                         )
                     },
@@ -1447,10 +1572,10 @@ private fun MinicompMechanicalKey(
                 .border(
                     width = 1.dp,
                     color = when {
-                        !isOrangePower -> Color(0xE0FFFFFF)
-                        isRunning -> Color(0x70FFFFFF)
-                        isPaused -> Color(0x4DFFFFFF)
-                        else -> Color(0x40FFFFFF)
+                        !isOrangePower -> Color(0xEBFFFFFF)
+                        isRunning -> Color(0x88FFE6D1)
+                        isPaused -> Color(0x5CEFE3D6)
+                        else -> Color(0x5CEFE9E2)
                     },
                     shape = keyShape,
                 ),
